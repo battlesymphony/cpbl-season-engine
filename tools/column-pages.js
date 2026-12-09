@@ -25,6 +25,93 @@ function rfc822(date) {
   return new Date(date + 'T00:00:00+08:00').toUTCString();
 }
 
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function isValidDate(dateStr) {
+  if (!DATE_RE.test(dateStr)) return false;
+  const year = Number(dateStr.slice(0, 4));
+  const month = Number(dateStr.slice(5, 7));
+  const day = Number(dateStr.slice(8, 10));
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const d = new Date(Date.UTC(year, month - 1, day));
+  return d.getUTCFullYear() === year && d.getUTCMonth() === month - 1 && d.getUTCDate() === day;
+}
+
+function trimOpt(value) {
+  return value === undefined || value === null ? '' : String(value).trim();
+}
+
+function validatePast(cfg) {
+  if (!cfg || typeof cfg !== 'object' || !Array.isArray(cfg.columns)) {
+    throw new Error('past-columns 的 columns 必須是陣列');
+  }
+  const rows = cfg.columns.map((row, idx) => {
+    if (!row || typeof row !== 'object') {
+      throw new Error(`第 ${idx + 1} 篇過往文章格式錯誤`);
+    }
+    const title = trimOpt(row.title);
+    const label = title || `第 ${idx + 1} 篇`;
+    if (!title) {
+      throw new Error(`${label}缺少標題（title）`);
+    }
+    const date = trimOpt(row.date);
+    if (!isValidDate(date)) {
+      throw new Error(`過往文章「${label}」日期格式錯誤或無效：${date || '（空白）'}`);
+    }
+    const venue = trimOpt(row.venue);
+    const url = trimOpt(row.url);
+    if (url.toLowerCase().includes('docs.google.com')) {
+      throw new Error(`過往文章「${label}」不可使用 Google 文件連結`);
+    }
+    if (url !== '' && (!url.startsWith('https://') || url.length <= 'https://'.length)) {
+      throw new Error(`過往文章「${label}」網址必須為空字串或以 https:// 開頭`);
+    }
+    return { date, title, venue, url, _i: idx };
+  });
+
+  rows.sort((a, b) => {
+    if (a.date !== b.date) return a.date > b.date ? -1 : 1;
+    return a._i - b._i;
+  });
+
+  return rows.map(({ date, title, venue, url }) => ({ date, title, venue, url }));
+}
+
+function renderPast(past) {
+  if (!Array.isArray(past) || past.length === 0) return '';
+  const groups = new Map();
+  for (const row of past) {
+    const year = String(row.date || '').slice(0, 4);
+    if (!groups.has(year)) groups.set(year, []);
+    groups.get(year).push(row);
+  }
+  const years = Array.from(groups.keys()).sort((a, b) => (a > b ? -1 : a < b ? 1 : 0));
+  const latestYear = years[0];
+  const earliestYear = years[years.length - 1];
+
+  const lines = [
+    '<section class="past" id="past" aria-labelledby="past-title">',
+    '<h2 id="past-title">過往文章</h2>',
+    `<p class="caption">${escHtml(earliestYear)} 至 ${escHtml(latestYear)} 年發表在運動視界等平台的舊文，共 ${past.length} 篇；有網址的可以點進原文。</p>`,
+  ];
+  for (const year of years) {
+    lines.push(`<h3>${escHtml(year)}</h3>`);
+    lines.push('<ul class="past-list">');
+    for (const row of groups.get(year)) {
+      const titleHtml = row.url
+        ? `<a href="${escHtml(row.url)}">${escHtml(row.title)}</a>`
+        : `<span>${escHtml(row.title)}</span>`;
+      const venueTag = row.venue && row.venue !== '運動視界'
+        ? ` <span class="tag">${escHtml(row.venue)}</span>`
+        : '';
+      lines.push(`<li><span class="caption">${escHtml(row.date)}</span> ${titleHtml}${venueTag}</li>`);
+    }
+    lines.push('</ul>');
+  }
+  lines.push('</section>');
+  return lines.join('\n');
+}
+
 function renderSubscribe(ctx, rssUrl) {
   const columnsTitle = escHtml(ctx.columnsTitle);
   const rss = escHtml(rssUrl);
@@ -78,7 +165,7 @@ function renderArticle(col, ctx) {
     `<meta property="og:image" content="${escHtml(ogImage)}">`,
     `<meta property="article:published_time" content="${date}">`,
     `<link rel="alternate" type="application/rss+xml" title="${columnsTitle}" href="${escHtml(rssUrl)}">`,
-    '<link rel="stylesheet" href="../shared/vbg.css?v=2">',
+    '<link rel="stylesheet" href="../shared/vbg.css?v=3">',
     '<link rel="stylesheet" href="../shared/column.css?v=1">',
     '</head>',
     '<body data-base="../">',
@@ -101,14 +188,14 @@ function renderArticle(col, ctx) {
     renderSubscribe(ctx, rssUrl),
     '</main>',
     '<footer class="site" id="sitefooter"></footer>',
-    '<script src="../shared/site.js?v=2"></script>',
+    '<script src="../shared/site.js?v=3"></script>',
     '</body>',
     '</html>',
     '',
   ].join('\n');
 }
 
-function renderIndex(cols, ctx) {
+function renderIndex(cols, ctx, past = []) {
   const base = normalizeSiteUrl(ctx.siteUrl);
   const listUrl = base + 'dashboard/columns/';
   const rssUrl = base + 'feed.xml';
@@ -127,7 +214,8 @@ function renderIndex(cols, ctx) {
     contentHtml = ['<ul class="column-list">', ...items, '</ul>'].join('\n');
   }
 
-  return [
+  const pastHtml = renderPast(past);
+  const lines = [
     '<!doctype html>',
     '<html lang="zh-Hant">',
     '<head>',
@@ -143,7 +231,7 @@ function renderIndex(cols, ctx) {
     `<meta property="og:url" content="${escHtml(listUrl)}">`,
     `<meta property="og:image" content="${escHtml(ogImage)}">`,
     `<link rel="alternate" type="application/rss+xml" title="${columnsTitle}" href="${escHtml(rssUrl)}">`,
-    '<link rel="stylesheet" href="../shared/vbg.css?v=2">',
+    '<link rel="stylesheet" href="../shared/vbg.css?v=3">',
     '<link rel="stylesheet" href="../shared/column.css?v=1">',
     '</head>',
     '<body data-base="../">',
@@ -155,13 +243,17 @@ function renderIndex(cols, ctx) {
     '</header>',
     contentHtml,
     renderSubscribe(ctx, rssUrl),
+  ];
+  if (pastHtml) lines.push(pastHtml);
+  lines.push(
     '</main>',
     '<footer class="site" id="sitefooter"></footer>',
-    '<script src="../shared/site.js?v=2"></script>',
+    '<script src="../shared/site.js?v=3"></script>',
     '</body>',
     '</html>',
-    '',
-  ].join('\n');
+    ''
+  );
+  return lines.join('\n');
 }
 
 function renderFeed(cols, ctx) {
@@ -217,4 +309,4 @@ function columnsIndexJson(cols) {
   };
 }
 
-module.exports = { renderArticle, renderIndex, renderFeed, columnsIndexJson, articleUrl, rfc822 };
+module.exports = { renderArticle, renderIndex, renderFeed, columnsIndexJson, articleUrl, rfc822, validatePast };

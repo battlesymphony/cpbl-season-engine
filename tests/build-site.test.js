@@ -138,3 +138,40 @@ test('專欄｜原稿有錯時建置失敗，而且不動到上一版的輸出�
   assert.throws(() => build(out, { columnsDir: bad }), /bad\.md:9/);
   assert.equal(fs.readFileSync(path.join(out, 'keep.txt'), 'utf8'), '上一版');
 });
+
+// ---------- 切片 10：遊戲專區、過往文章索引（專欄規格書 W05、W15～W17、DoD 7） ----------
+
+test('遊戲專區｜產出 dashboard/games.html，卡片取自 config/games.json', () => {
+  const { out, files } = freshBuild();
+  assert.ok(files.includes('dashboard/games.html'));
+  const html = fs.readFileSync(path.join(out, 'dashboard/games.html'), 'utf8');
+  const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'config/games.json'), 'utf8'));
+  assert.equal((html.match(/<article class="game-card">/g) || []).length, cfg.games.length);
+  assert.ok(html.includes('href="https://battlesymphony.github.io/zong-a-play/">開始玩</a>'), '總A你來當可以玩');
+  assert.ok(html.includes('高中球隊養成') && html.includes('<span class="game-status">製作中</span>'));
+});
+
+test('過往文章｜專欄列表下半部列出 config/past-columns.json 的全部舊文', () => {
+  const { out } = freshBuild();
+  const html = fs.readFileSync(path.join(out, 'dashboard/columns/index.html'), 'utf8');
+  const past = JSON.parse(fs.readFileSync(path.join(ROOT, 'config/past-columns.json'), 'utf8')).columns;
+  assert.ok(html.includes('共 ' + past.length + ' 篇'));
+  for (const row of past.filter((r) => r.url)) assert.ok(html.includes('href="' + row.url + '"'), '缺少 ' + row.title);
+});
+
+test('隱私｜網站任何檔案都不能出現 Google 文件連結（草稿是私人檔案）', () => {
+  const { out, files } = freshBuild();
+  for (const f of files) {
+    if (!/\.(html|js|json|xml|css)$/.test(f)) continue;
+    assert.ok(!fs.readFileSync(path.join(out, f), 'utf8').includes('docs.google.com'), f + ' 出現 Google 文件連結');
+  }
+});
+
+test('快取｜三個既有頁面都載入新版共用檔（vbg.css 與 site.js 都是 ?v=3）', () => {
+  const { out } = freshBuild();
+  for (const f of ['dashboard/index.html', 'dashboard/cheer.html', 'dashboard/listen.html']) {
+    const html = fs.readFileSync(path.join(out, f), 'utf8');
+    assert.ok(html.includes('shared/vbg.css?v=3'), f + ' 的 vbg.css 版本');
+    assert.ok(html.includes('shared/site.js?v=3'), f + ' 的 site.js 版本');
+  }
+});

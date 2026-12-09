@@ -34,16 +34,15 @@ header.page { border-bottom: 2px solid var(--ink); padding-bottom: var(--s3); }
 
 /* 共用導覽列 */
 .sitenav { border-bottom: 1.5px solid var(--ink); background: var(--surface); }
-.sitenav .in { max-width: 1180px; margin: 0 auto; padding: 0 var(--s3); display: flex; gap: var(--s3); align-items: center; overflow-x: auto; scrollbar-width: none; }
-.sitenav .in::-webkit-scrollbar { display: none; }
+.sitenav .in { max-width: 1180px; margin: 0 auto; padding: 0 var(--s3); display: flex; flex-wrap: wrap; gap: 0 var(--s3); align-items: center; }
 .sitenav .brand { font: 700 16px/48px var(--display); white-space: nowrap; margin-right: var(--s1); }
 .sitenav a.tab { font: 500 14px/48px var(--sans); text-decoration: none; color: var(--ink-muted); white-space: nowrap; border-bottom: 3px solid transparent; }
 .sitenav a.tab:hover { color: var(--ink); }
 .sitenav a.tab[aria-current="page"] { color: var(--ink); font-weight: 700; border-bottom-color: var(--stitch-red); }
-@media (max-width: 480px) { .sitenav .in { padding: 0 var(--s2); gap: var(--s2); } }
+@media (max-width: 480px) { .sitenav .in { padding: 0 var(--s2); gap: 0 var(--s2); } .sitenav a.tab { line-height: 40px; } }
 @media (max-width: 480px) { .sitenav .brand { display: none; } }
 
-/* 導流入口：指向 VBG Podcast 與運動視界專欄 */
+/* 導流入口：指向 VBG Podcast 與專欄 */
 .gateway { display: flex; flex-wrap: wrap; gap: var(--s1); }
 .btn { display: inline-block; border: 1.5px solid var(--ink); border-radius: 4px; padding: 4px var(--s2); font: 500 14px/22px var(--sans); text-decoration: none; color: var(--ink); background: var(--surface); }
 .btn:hover { background: var(--surface-tint); }

@@ -302,3 +302,153 @@ a:focus-visible {
     padding: var(--s2);
   }
 }
+
+
+/* 過往文章索引 */
+.past {
+  margin-top: var(--s6);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--hairline);
+}
+
+.past h2 {
+  font: 700 22px/1.35 var(--display);
+  margin: 0 0 var(--s1);
+}
+
+.past > .caption {
+  margin: 0 0 var(--s3);
+}
+
+.past h3 {
+  font: 700 18px/1.35 var(--mono);
+  margin: var(--s4) 0 var(--s1);
+  padding-bottom: 4px;
+  border-bottom: 1.5px solid var(--ink);
+}
+
+.past-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.past-list li {
+  position: relative;
+  padding: var(--s1) 0 var(--s1) 112px;
+  border-bottom: 1px solid var(--hairline);
+  overflow-wrap: anywhere;
+}
+
+.past-list li > .caption {
+  position: absolute;
+  left: 0;
+  top: calc(var(--s1) + 4px);
+  width: 96px;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.past-list a {
+  text-decoration: none;
+}
+
+.past-list a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* 遊戲專區 */
+main.games {
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+main.games + footer.site {
+  max-width: 960px;
+  margin: var(--s6) auto 0;
+  padding: var(--s3) var(--s3) var(--s6);
+}
+
+main.games .lead {
+  margin: var(--s1) 0 0;
+  color: var(--ink-muted);
+  font-size: 16px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s3);
+  margin-top: var(--s4);
+}
+
+.game-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  border: 1.5px solid var(--ink);
+  padding: var(--s3);
+  background: var(--surface);
+}
+
+.game-card h2 {
+  font: 700 22px/1.35 var(--display);
+  margin: 0 0 var(--s1);
+  overflow-wrap: anywhere;
+}
+
+.game-card p {
+  margin: 0 0 var(--s2);
+  font-size: 15px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.game-card p.caption {
+  margin: 0 0 var(--s2);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.game-card .btn,
+.game-card .game-status {
+  margin-top: auto;
+}
+
+.game-status {
+  display: inline-block;
+  border: 1.5px dashed var(--ink-muted);
+  border-radius: 4px;
+  padding: 4px var(--s2);
+  font: 500 14px/22px var(--sans);
+  color: var(--ink-muted);
+}
+
+@media (max-width: 480px) {
+  .past-list li {
+    padding-left: 0;
+  }
+
+  .past-list li > .caption {
+    position: static;
+    display: block;
+    width: auto;
+    margin-bottom: 2px;
+  }
+
+  main.games + footer.site {
+    padding: var(--s3) var(--s2) var(--s6);
+  }
+
+  .game-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .game-card {
+    padding: var(--s2);
+  }
+}

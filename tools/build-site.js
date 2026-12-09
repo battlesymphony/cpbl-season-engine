@@ -8,7 +8,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { loadColumns } = require('./column.js');
-const { renderArticle, renderIndex, renderFeed, columnsIndexJson } = require('./column-pages.js');
+const { renderArticle, renderIndex, renderFeed, columnsIndexJson, validatePast } = require('./column-pages.js');
+const { validateGames, renderGames } = require('./games-page.js');
 
 const ROOT = path.join(__dirname, '..');
 const DEFAULT_OUT = path.join(ROOT, '_site');
@@ -44,11 +45,18 @@ function build(outDir = DEFAULT_OUT, opts = {}) {
     platforms: contentCfg.podcast.platforms,
   };
 
+  const gamesCfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'config/games.json'), 'utf8'));
+  const games = validateGames(gamesCfg);
+  const gamesHtml = renderGames(games);
+
+  const pastCfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'config/past-columns.json'), 'utf8'));
+  const past = validatePast(pastCfg);
+
   const articlePages = cols.map((col) => ({
     rel: 'dashboard/columns/' + col.slug + '.html',
     html: renderArticle(col, ctx),
   }));
-  const columnIndexHtml = renderIndex(cols, ctx);
+  const columnIndexHtml = renderIndex(cols, ctx, past);
   const feedXml = renderFeed(cols, ctx);
   const columnsJsonText = JSON.stringify(columnsIndexJson(cols), null, 1);
 
@@ -119,6 +127,9 @@ function build(outDir = DEFAULT_OUT, opts = {}) {
   }
   writeFile(path.join(outDir, 'dashboard/data/columns.json'), columnsJsonText);
   writeFile(path.join(outDir, 'feed.xml'), feedXml);
+
+  // 5. 遊戲專區
+  writeFile(path.join(outDir, 'dashboard/games.html'), gamesHtml);
 
   return count;
 }

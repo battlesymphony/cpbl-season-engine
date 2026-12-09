@@ -2,7 +2,7 @@
 // 切片 9：專欄的文章頁、專欄列表、feed.xml、最新文章清單。規格見《專欄規格書》W06、W10、W12、W13 與 DoD 3、4。
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { renderArticle, renderIndex, renderFeed, columnsIndexJson, articleUrl, rfc822 } = require('../tools/column-pages.js');
+const { renderArticle, renderIndex, renderFeed, columnsIndexJson, articleUrl, rfc822, validatePast } = require('../tools/column-pages.js');
 
 const SITE = 'https://example.github.io/vbg/';
 const CTX = {
@@ -89,13 +89,13 @@ test('文章頁｜訂閱區塊：現階段放 RSS', () => {
 
 test('文章頁｜共用樣式、導覽列、頁尾與唯一的一支程式', () => {
   const h = renderArticle(A, CTX);
-  assert.ok(h.includes('<link rel="stylesheet" href="../shared/vbg.css?v=2">'));
+  assert.ok(h.includes('<link rel="stylesheet" href="../shared/vbg.css?v=3">'));
   assert.ok(h.includes('<link rel="stylesheet" href="../shared/column.css?v=1">'));
   assert.ok(h.includes('<body data-base="../">'));
   assert.ok(h.includes('<nav id="sitenav"></nav>'));
   assert.ok(h.includes('<footer class="site" id="sitefooter"></footer>'));
   assert.equal(count(h, /<script/g), 1);
-  assert.ok(h.includes('<script src="../shared/site.js?v=2"></script>'));
+  assert.ok(h.includes('<script src="../shared/site.js?v=3"></script>'));
   assert.ok(h.includes('<meta name="viewport" content="width=device-width, initial-scale=1">'));
 });
 
@@ -128,7 +128,7 @@ test('列表｜頁面標題、分享預覽、訂閱區塊、共用樣式與程�
   assert.ok(h.includes('id="subscribe"'));
   assert.ok(h.includes('<body data-base="../">'));
   assert.equal(count(h, /<script/g), 1);
-  assert.ok(h.includes('<script src="../shared/site.js?v=2"></script>'));
+  assert.ok(h.includes('<script src="../shared/site.js?v=3"></script>'));
 });
 
 // ---------- feed.xml ----------
@@ -183,4 +183,55 @@ test('不修改輸入', () => {
   const snap = JSON.stringify([A, B, CTX]);
   renderArticle(A, CTX); renderIndex([A, B], CTX); renderFeed([A, B], CTX); columnsIndexJson([A, B]);
   assert.equal(JSON.stringify([A, B, CTX]), snap);
+});
+
+// ---------- 切片 10：過往文章索引（專欄規格書 W05） ----------
+
+const PAST = {
+  columns: [
+    { date: '2025-01-05', title: '舊文<一>', venue: '運動視界', url: '' },
+    { date: '2026-12-05', title: '二軍常駐啦啦隊', venue: '運動視界', url: 'https://www.sportsv.net/articles/129752' },
+    { date: '2025-05-08', title: 'WPA & 情境', venue: '野球革命', url: '' },
+  ],
+};
+
+test('過往文章｜設定：依日期新到舊排序，只留四個欄位', () => {
+  assert.deepEqual(validatePast(PAST), [
+    { date: '2026-12-05', title: '二軍常駐啦啦隊', venue: '運動視界', url: 'https://www.sportsv.net/articles/129752' },
+    { date: '2025-05-08', title: 'WPA & 情境', venue: '野球革命', url: '' },
+    { date: '2025-01-05', title: '舊文<一>', venue: '運動視界', url: '' },
+  ]);
+});
+
+test('過往文章｜設定：日期、標題、網址不對就失敗，訊息指出是哪一篇', () => {
+  const bad = (row) => ({ columns: [{ date: '2025-01-05', title: 'T', venue: '運動視界', url: '', ...row }] });
+  assert.throws(() => validatePast(bad({ date: '2025/01/05' })), /T/);
+  assert.throws(() => validatePast(bad({ date: '2025-02-30' })), /T/);
+  assert.throws(() => validatePast(bad({ title: '' })), /第 1 篇/);
+  assert.throws(() => validatePast(bad({ url: 'http://x.com' })), /T/);
+  assert.throws(() => validatePast({}), /columns/);
+});
+
+test('過往文章｜設定：草稿的 Google 文件連結絕不能上網站', () => {
+  assert.throws(() => validatePast({ columns: [{ date: '2025-01-05', title: 'T', venue: '運動視界', url: 'https://docs.google.com/document/d/x/edit' }] }), /Google/);
+});
+
+test('過往文章｜列表下半部依年份分組，有網址才放連結，非運動視界標出刊登處', () => {
+  const h = renderIndex([A], CTX, validatePast(PAST));
+  const past = h.slice(h.indexOf('id="past"'));
+  assert.ok(h.indexOf('id="subscribe"') < h.indexOf('id="past"'), '本站文章與訂閱在上，過往文章在下');
+  assert.ok(past.includes('<h2 id="past-title">過往文章</h2>'));
+  assert.ok(past.includes('共 3 篇'));
+  assert.ok(past.indexOf('<h3>2026</h3>') < past.indexOf('<h3>2025</h3>'));
+  assert.ok(!past.includes('<h3>2024</h3>'));
+  assert.ok(past.includes('<a href="https://www.sportsv.net/articles/129752">二軍常駐啦啦隊</a>'));
+  assert.ok(past.includes('<span>舊文&lt;一&gt;</span>'), '沒有網址的只顯示標題');
+  assert.ok(past.includes('WPA &amp; 情境</span> <span class="tag">野球革命</span>'));
+  assert.equal((past.match(/class="tag">運動視界/g) || []).length, 0, '運動視界不另外標示');
+  assert.ok(past.indexOf('二軍常駐') < past.indexOf('WPA') && past.indexOf('WPA') < past.indexOf('舊文&lt;一'));
+});
+
+test('過往文章｜沒有傳入時不輸出這個區塊', () => {
+  assert.ok(!renderIndex([A], CTX).includes('id="past"'));
+  assert.ok(!renderIndex([A], CTX, []).includes('id="past"'));
 });
