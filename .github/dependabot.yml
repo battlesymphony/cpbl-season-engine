@@ -1,0 +1,7 @@
+# 每週檢查 GitHub Actions 是否有新版本；workflow 裡的 Action 鎖定在 commit SHA，由 Dependabot 開 PR 更新
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

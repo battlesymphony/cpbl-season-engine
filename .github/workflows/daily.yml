@@ -11,10 +11,9 @@ on:
     branches:
       - main
 
+# 預設只給讀取權限；各工作需要寫入的權限另外在工作裡給（最小權限原則）
 permissions:
-  contents: write
-  pages: write
-  id-token: write
+  contents: read
 
 # 同一時間只允許一個 GitHub Pages 部署，不取消正在進行中的工作
 concurrency:
@@ -25,14 +24,18 @@ jobs:
   # 第一段：測試、抓資料、提交、建置並上傳網站。部署失敗時只要重跑第二段，不會重抓資料。
   update:
     runs-on: ubuntu-latest
+    # 把每日資料推回 repo，並讀取 Pages 設定（configure-pages 需要）
+    permissions:
+      contents: write
+      pages: read
     outputs:
       fetch: ${{ steps.fetch.outcome }}
     steps:
       - name: 取得程式碼
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: 設定 Node.js 20
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
 
@@ -68,10 +71,10 @@ jobs:
         run: npm run build
 
       - name: 設定 GitHub Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
 
       - name: 上傳網站建置產物
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
           path: _site
 
@@ -79,13 +82,17 @@ jobs:
   deploy:
     needs: update
     runs-on: ubuntu-latest
+    # 部署 GitHub Pages 才需要的權限，只給這一段
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - name: 部署到 GitHub Pages
         id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
 
       # 若抓資料步驟失敗，最後將整個 run 標記為失敗，讓 GitHub 寄信通知（成功抓到的部分已照常部署）
       - name: 檢查資料抓取結果
