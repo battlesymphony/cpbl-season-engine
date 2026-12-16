@@ -92,7 +92,7 @@ jobs:
     steps:
       - name: 部署到 GitHub Pages
         id: deploy
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
       # 若抓資料步驟失敗，最後將整個 run 標記為失敗，讓 GitHub 寄信通知（成功抓到的部分已照常部署）
       - name: 檢查資料抓取結果
