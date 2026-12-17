@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Podcast 與專欄｜中職生態系</title>
+<title>Podcast｜中職生態系</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Noto+Sans+TC:wght@400;500;700&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="shared/vbg.css?v=3">
+<link rel="stylesheet" href="shared/vbg.css?v=4">
 <style>
   /* 共用的色彩、字型、導覽列與頁尾在 shared/vbg.css；這裡只放連結頁自己的版面 */
   header.page h1 { overflow-wrap: break-word; }
@@ -37,7 +37,17 @@
   .entry-link:hover { text-decoration: underline; text-underline-offset: 3px; }
   .entry-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis; }
   .entry-link .tag { text-decoration: none; font-weight: 500; }
-  .columns-more { margin-top: var(--s2); }
+  /* 收聽平台：logo 列，滑過（或鍵盤聚焦）時展開平台名稱；觸控裝置沒有滑過，直接顯示名稱 */
+  .pf-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+  .pf { display: inline-flex; align-items: center; gap: 0; border: 1.5px solid var(--ink); border-radius: 999px; padding: 6px; text-decoration: none; color: var(--ink); background: var(--surface); transition: gap .2s ease, padding .2s ease; }
+  .pf img { width: 40px; height: 40px; border-radius: 10px; display: block; }
+  .pf .pf-name { max-width: 0; overflow: hidden; white-space: nowrap; font: 700 15px/22px var(--sans); transition: max-width .25s ease; }
+  .pf:hover, .pf:focus-visible { gap: var(--s1); padding-right: var(--s2); background: var(--surface-tint); }
+  .pf:hover .pf-name, .pf:focus-visible .pf-name { max-width: 12em; }
+  @media (hover: none) { .pf { gap: var(--s1); padding-right: var(--s2); } .pf .pf-name { max-width: 12em; } }
+  @media (prefers-reduced-motion: reduce) { .pf, .pf .pf-name { transition: none; } }
+  .pf-more { margin: var(--s2) 0 0; }
+  .pf-more a { color: var(--ink-muted); }
 
   @media (max-width: 480px) {
     .status-box { padding: var(--s2); }
@@ -51,7 +61,7 @@
 <nav id="sitenav"></nav>
 <main>
   <header class="page">
-    <p class="eyebrow">中職生態系｜Podcast 與專欄</p>
+    <p class="eyebrow">中職生態系｜Podcast</p>
     <h1 id="headline">聽我們聊中職：聽~棒賽的聲音！Voice of Baseball Game</h1>
     <p class="sub" id="subhead">兩位工程師用數據聊台灣棒球，每週五更新。</p>
     <p class="sub err hidden" id="load-error" role="alert"></p>
@@ -62,12 +72,8 @@
       <h2>收聽平台</h2>
       <p class="caption">前往任一平台訂閱與收聽</p>
     </div>
-    <div class="btn-row" id="platform-list">
-      <a class="btn primary" href="https://player.soundon.fm/p/d43ba3e2-38bb-40d2-a11b-44dc69dd3d02" target="_blank" rel="noopener noreferrer">SoundOn</a>
-      <a class="btn" href="https://podcasts.apple.com/tw/podcast/id1753704082" target="_blank" rel="noopener noreferrer">Apple Podcasts</a>
-      <a class="btn" href="https://open.spotify.com/show/6OlucEH8uRVuiWH31VbuFR" target="_blank" rel="noopener noreferrer">Spotify</a>
-      <a class="btn" href="https://kkbox.fm/0t0iRd" target="_blank" rel="noopener noreferrer">KKBOX</a>
-    </div>
+    <div class="pf-row" id="platform-list"></div>
+    <p class="caption pf-more" id="platform-more"></p>
   </section>
 
   <section id="episodes" aria-label="最新 5 集">
@@ -75,27 +81,11 @@
       <h2>最新 5 集</h2>
       <p class="caption">點擊標題另開分頁收聽</p>
     </div>
-    <p class="caption" id="episodes-loading">正在載入最新集數…</p>
+    <div class="vbg-loader" id="episodes-loading" data-text="正在載入最新集數…"></div>
     <ol class="entry-list hidden" id="episode-list"></ol>
     <div class="status-box hidden" id="episodes-empty" role="status">
       <p>集數清單暫時無法更新</p>
-      <a class="btn primary" id="episodes-soundon" href="https://player.soundon.fm/p/d43ba3e2-38bb-40d2-a11b-44dc69dd3d02" target="_blank" rel="noopener noreferrer">前往 SoundOn 收聽</a>
-    </div>
-  </section>
-
-  <section id="columns" aria-label="最新 5 篇專欄">
-    <div class="sec-head">
-      <h2>最新 5 篇專欄</h2>
-      <p class="caption">VBG 專欄新文章，以及運動視界時期的舊文</p>
-    </div>
-    <p class="caption" id="columns-loading">正在載入專欄清單…</p>
-    <ol class="entry-list hidden" id="column-list"></ol>
-    <div class="status-box hidden" id="columns-empty" role="status">
-      <p>專欄清單整理中，先到專欄頁看看</p>
-      <a class="btn" href="columns/index.html">前往專欄頁</a>
-    </div>
-    <div class="btn-row columns-more">
-      <a class="btn" href="columns/index.html">看全部專欄</a>
+      <a class="btn primary" id="episodes-fallback" href="https://podcasts.apple.com/tw/podcast/id1753704082" target="_blank" rel="noopener noreferrer">前往 Apple Podcasts 收聽</a>
     </div>
   </section>
 
@@ -107,26 +97,32 @@
     <div class="btn-row">
       <a class="btn" href="index.html">季後賽機率</a>
       <a class="btn" href="cheer.html">啦啦隊影片排行</a>
+      <a class="btn" href="columns/index.html">VBG 專欄</a>
     </div>
   </section>
 
   <footer class="site" id="sitefooter">
-    <p class="caption">集數清單來自 SoundOn RSS，每日更新；專欄清單為手動整理。</p>
+    <p class="caption">集數清單來自節目 RSS，每日更新。</p>
   </footer>
 </main>
 
-<script src="shared/site.js?v=3"></script>
+<script src="shared/site.js?v=4"></script>
 <script>
 (function () {
   'use strict';
 
   const FALLBACK_TITLE = '聽~棒賽的聲音！Voice of Baseball Game';
   const FALLBACK_PLATFORMS = {
-    'SoundOn': 'https://player.soundon.fm/p/d43ba3e2-38bb-40d2-a11b-44dc69dd3d02',
     'Apple Podcasts': 'https://podcasts.apple.com/tw/podcast/id1753704082',
     'Spotify': 'https://open.spotify.com/show/6OlucEH8uRVuiWH31VbuFR',
     'KKBOX': 'https://kkbox.fm/0t0iRd',
+    'SoundOn': 'https://player.soundon.fm/p/d43ba3e2-38bb-40d2-a11b-44dc69dd3d02',
   };
+  // 主要平台用 logo 呈現（圖示取自各平台官網）；其餘平台列在下方文字連結
+  const MAIN_PLATFORMS = [
+    { name: 'Apple Podcasts', logo: 'shared/logos/apple-podcasts.png' },
+    { name: 'Spotify', logo: 'shared/logos/spotify.ico' },
+  ];
   const FILE_PROTOCOL_MSG = '這個頁面要透過網頁伺服器開啟才讀得到資料。請在專案資料夾執行 python -m http.server 8765，再用瀏覽器開 http://localhost:8765/dashboard/listen.html。';
   const MAX_ITEMS = 5;
   const $ = (id) => document.getElementById(id);
@@ -160,19 +156,30 @@
 
   function renderPlatforms(platformsObj) {
     const source = platformsObj && typeof platformsObj === 'object' ? platformsObj : FALLBACK_PLATFORMS;
-    const entries = Object.entries(source).filter(([, url]) => Boolean(safeHttpUrl(url)));
-    const list = entries.length > 0 ? entries : Object.entries(FALLBACK_PLATFORMS);
+    const urlOf = (name) => safeHttpUrl(source[name]) || safeHttpUrl(FALLBACK_PLATFORMS[name]);
 
-    const nodes = list.map(([name, url], idx) => h('a', {
-      class: idx === 0 ? 'btn primary' : 'btn',
-      href: safeHttpUrl(url),
-      target: '_blank',
-      rel: 'noopener noreferrer',
-    }, name));
-    $('platform-list').replaceChildren(...nodes);
+    const main = MAIN_PLATFORMS.filter((p) => urlOf(p.name)).map((p) => {
+      const a = h('a', { class: 'pf', href: urlOf(p.name), target: '_blank', rel: 'noopener noreferrer', 'aria-label': '在 ' + p.name + ' 收聽', title: p.name });
+      a.appendChild(h('img', { src: p.logo, alt: '', width: '40', height: '40' }));
+      a.appendChild(h('span', { class: 'pf-name' }, p.name));
+      return a;
+    });
+    $('platform-list').replaceChildren(...main);
 
-    const soundOnUrl = safeHttpUrl(source.SoundOn) || FALLBACK_PLATFORMS.SoundOn;
-    $('episodes-soundon').setAttribute('href', soundOnUrl);
+    const mainNames = MAIN_PLATFORMS.map((p) => p.name);
+    const others = Object.keys(Object.assign({}, FALLBACK_PLATFORMS, source))
+      .filter((name) => !mainNames.includes(name) && urlOf(name));
+    const more = $('platform-more');
+    more.replaceChildren();
+    if (others.length) {
+      more.appendChild(document.createTextNode('也可以在 '));
+      others.forEach((name, i) => {
+        if (i) more.appendChild(document.createTextNode('、'));
+        more.appendChild(h('a', { href: urlOf(name), target: '_blank', rel: 'noopener noreferrer' }, name));
+      });
+      more.appendChild(document.createTextNode(' 收聽'));
+    }
+    $('episodes-fallback').setAttribute('href', urlOf('Apple Podcasts'));
   }
 
   function renderEntries(listEl, emptyEl, loadingEl, items, urlKey) {
@@ -242,7 +249,6 @@
     $('load-error').classList.remove('hidden');
     renderPlatforms(FALLBACK_PLATFORMS);
     renderEntries($('episode-list'), $('episodes-empty'), $('episodes-loading'), [], 'link');
-    renderEntries($('column-list'), $('columns-empty'), $('columns-loading'), [], 'url');
     setUpdatedSafe(null);
     scrollToHashTarget();
   }
@@ -264,10 +270,9 @@
       if (
         !data || typeof data !== 'object' ||
         !data.podcast || typeof data.podcast !== 'object' ||
-        !Array.isArray(data.podcast.episodes) ||
-        !Array.isArray(data.columns)
+        !Array.isArray(data.podcast.episodes)
       ) {
-        throw new Error('data/listen.json 格式錯誤（缺少 podcast、episodes 或 columns 欄位）。');
+        throw new Error('data/listen.json 格式錯誤（缺少 podcast 或 episodes 欄位）。');
       }
 
       const showTitle = (typeof data.podcast.title === 'string' && data.podcast.title.trim())
@@ -275,25 +280,8 @@
         : FALLBACK_TITLE;
       $('headline').textContent = '聽我們聊中職：' + showTitle;
 
-      let own = [];
-      try {
-        const colRes = await fetch('data/columns.json', { cache: 'no-cache' });
-        if (colRes.ok) {
-          const colData = await colRes.json();
-          if (colData && typeof colData === 'object' && Array.isArray(colData.columns)) {
-            own = colData.columns;
-          }
-        }
-      } catch (colErr) {
-        own = [];
-      }
-      const latest = (window.VBGSite && typeof window.VBGSite.mergeLatest === 'function')
-        ? window.VBGSite.mergeLatest(own, data.columns, MAX_ITEMS)
-        : data.columns;
-
       renderPlatforms(data.podcast.platforms);
       renderEntries($('episode-list'), $('episodes-empty'), $('episodes-loading'), data.podcast.episodes, 'link');
-      renderEntries($('column-list'), $('columns-empty'), $('columns-loading'), latest, 'url');
       setUpdatedSafe(data.updatedAt || null);
       scrollToHashTarget();
     } catch (e) {

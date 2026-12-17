@@ -320,11 +320,58 @@ a:focus-visible {
   margin: 0 0 var(--s3);
 }
 
-.past h3 {
+.past-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s1);
+}
+
+/* 歷年收成一條捲動區，一次展開一季 */
+.past-scroll {
+  max-height: 70vh;
+  overflow-y: auto;
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+  padding: 0 var(--s2);
+  overscroll-behavior: contain;
+}
+
+.past-year + .past-year {
+  border-top: 1.5px solid var(--ink);
+}
+
+.past-year summary {
+  cursor: pointer;
+  padding: var(--s2) 0;
   font: 700 18px/1.35 var(--mono);
-  margin: var(--s4) 0 var(--s1);
-  padding-bottom: 4px;
-  border-bottom: 1.5px solid var(--ink);
+  list-style-position: inside;
+}
+
+.past-year summary .caption {
+  font-weight: 500;
+  margin-left: var(--s1);
+}
+
+.past-year summary:focus-visible {
+  outline: 2px solid var(--stitch-red);
+  outline-offset: 2px;
+}
+
+.past-year[open] summary {
+  border-bottom: 1px solid var(--hairline);
+}
+
+.past-list li .venue-logo,
+.past-list li .tag {
+  margin-left: 4px;
+}
+
+.column-list a.venue-logo {
+  display: inline-flex;
+  margin-left: var(--s1);
+  vertical-align: middle;
 }
 
 .past-list {

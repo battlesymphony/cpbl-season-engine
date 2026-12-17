@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Noto+Sans+TC:wght@400;500;700&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="shared/vbg.css?v=3">
+<link rel="stylesheet" href="shared/vbg.css?v=4">
 <style>
   /* 共用的色彩、字型、導覽列與頁尾在 shared/vbg.css；這裡只放排行頁自己的版面 */
   header.page h1 { overflow-wrap: break-word; }
@@ -126,6 +126,8 @@
     <p class="sub" id="subhead">依 7 個中職官方 YouTube 頻道近 90 天日均觀看排序。</p>
   </header>
 
+  <div class="vbg-loader" id="cheer-loading" data-text="正在載入影片排行…"></div>
+
   <div class="filters hidden" id="filters">
     <div class="filter-bar" id="sort-bar" role="group" aria-label="排序方式"></div>
     <div class="filter-bar" id="filter-bar" role="group" aria-label="隊伍篩選"></div>
@@ -179,7 +181,7 @@
   </footer>
 </main>
 
-<script src="shared/site.js?v=3"></script>
+<script src="shared/site.js?v=4"></script>
 <script src="../content/cheer.js?v=2"></script>
 <script>
 (function () {
@@ -547,6 +549,7 @@
   }
 
   function showError(message) {
+    $('cheer-loading').classList.add('hidden');
     $('headline').textContent = '無法載入啦啦隊影片排行';
     $('subhead').textContent = message;
     $('subhead').classList.add('err');
@@ -598,6 +601,7 @@
       const initState = readStateFromHash();
       currentTeam = initState.team;
       currentSort = initState.sort;
+      $('cheer-loading').classList.add('hidden');
       $('filters').classList.remove('hidden');
       if (window.VBGSite && typeof window.VBGSite.setUpdated === 'function') {
         window.VBGSite.setUpdated(data.updatedAt || null);

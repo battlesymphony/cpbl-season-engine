@@ -156,6 +156,15 @@ const REAL_CFG_TABLE = [
   ['保留：富邦五公主合體中場舞（富邦）', v('rc_ok3', 'UCRMJiV43bd2w-g9olgC7zhA', '09/28 富邦五公主 #南珉貞 #李雅英 #李珠珢 #李晧禎 #朴星垠 合體中場舞 你可以不看嗎?'), '富邦悍將'],
   ['保留：邊荷律、Saya 中場舞（兄弟）', v('rc_ok4', 'UCMNRAapvcYtQks_QmfiTGkA', '【易遊網爪嗨賴】09/19 甜度破表！邊荷律、Saya 帶來超精彩中場舞！CTBC Brothers 中信兄弟'), '中信兄弟'],
 ];
+REAL_CFG_TABLE.push(
+  // 2026-12-17：只留中場舞、開場舞類，花絮、開球、Vlog 一律不收（以下為當時排行榜上的真實標題）
+  ['只留表演：花絮影片（兄弟）', v('rc_in1', 'UCMNRAapvcYtQks_QmfiTGkA', '【2026】今年又有新NG后竄出？霸主君白今年超強！每年定番女孩片尾NG花絮久等啦~CTBC Brothers 中信兄弟'), null],
+  ['只留表演：開球（富邦）', v('rc_in2', 'UCRMJiV43bd2w-g9olgC7zhA', '09/27 寵愛天使主題日由 #FubonAngels 8位漂亮的幹部們一同為悍將開出好球！'), null],
+  ['只留表演：Vlog（味全）', v('rc_in3', 'UCz7KmzFeewFNZDVoRdM5I_Q', '【小龍女前進LG TWINS交流Vlog💦】（下集）大水降臨！涼水季Day2來啦🔫韓國交流行留下滿滿的回憶🇰🇷'), null],
+  ['只留表演：主視覺拍攝花絮（台鋼）', v('rc_in4', 'UCVBlrH9PZRWtgrfcrjmXZMA', '【#鷹JOY】主視覺拍攝花絮 #陳文杰 #吳念庭 #曾子祐 #黃子鵬 #王柏融╱Wing Stars #ET #NINA #恬魚'), null],
+  ['只留表演：同台演出仍保留（富邦）', v('rc_in5', 'UCRMJiV43bd2w-g9olgC7zhA', '09/27 #李雅英 化身漂亮小惡魔× #李珠珢 甜美小天使 同台甜炸新莊城堡！'), '富邦悍將'],
+  ['只留表演：跳到最後一刻仍保留（富邦）', v('rc_in6', 'UCRMJiV43bd2w-g9olgC7zhA', '10/04 整季有你們真好！主場最終戰 #FubonAngels 陪我們跳到最後一刻！'), '富邦悍將'],
+);
 for (const [name, video, want] of REAL_CFG_TABLE) {
   test('真實設定｜' + name, () => assert.equal(C.classify(video, REAL_CFG), want));
 }

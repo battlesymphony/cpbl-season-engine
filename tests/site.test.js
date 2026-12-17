@@ -93,3 +93,14 @@ test('最新 5 篇｜本站網址只接受 columns/ 底下的站內頁，舊文�
     [{ title: '壞舊', date: '2026-12-08', url: 'http://x.com' }], 5);
   assert.deepEqual(r.map((x) => x.title), ['好']);
 });
+
+// ---------- 頁首：左上 VBG 標誌，點了回首頁 ----------
+test('頁首｜標誌連回首頁，子資料夾頁面加上 data-base 前綴', () => {
+  assert.equal(S.homeHref(''), 'index.html');
+  assert.equal(S.homeHref('../'), '../index.html');
+});
+test('頁首｜VBG 標誌含 V、B、G 三組圖形（載入動畫輪流跳動用），線條跟著文字色變', () => {
+  for (const cls of ['v', 'b', 'g']) assert.ok(S.MARK_SVG.includes('<g class="' + cls + '"'), cls);
+  assert.ok(S.MARK_SVG.includes('stroke="currentColor"'));
+  assert.ok(!S.MARK_SVG.includes('stroke="#000"'));
+});

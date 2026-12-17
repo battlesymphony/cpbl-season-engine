@@ -3,6 +3,7 @@
  * 抓取腳本（Node）產生排行資料時用；排行頁（瀏覽器，掛在 globalThis.CheerRank）做隊伍篩選時也用同一份。
  *
  * 規則（內容頁規格書 C03、C04、C07、C09）：
+ * - 設定了 include.titleKeywords 時，標題必須含其中一個表演用語（中場、開場、舞…），花絮、Vlog 等一律不收。
  * - 頻道設定有啦啦隊播放清單 → 只認清單；沒有清單 → 認標題關鍵字或任一隊成員名字（不分大小寫）。兩種都套排除清單。
  * - 成員名字放在設定檔 members（每年依各隊陣容更新）；聯盟頻道也用它分隊。
  * - 候選範圍：上架滿 minDays 天、且不超過 maxDays 天（兩端都含）。
@@ -33,6 +34,9 @@
     if (!ch) return null;
     const ex = cfg.exclude || {};
     if ((ex.videoIds || []).includes(video.id) || hasAny(video.title, ex.titleKeywords)) return null;
+    // 只留表演類（中場舞、開場舞等）：設定了 include.titleKeywords 時，標題至少要含其中一個字
+    const inc = (cfg.include || {}).titleKeywords || [];
+    if (inc.length && !hasAny(video.title, inc)) return null;
     const members = cfg.members || {};
     const allMembers = [].concat(...Object.values(members));
     const lists = ch.playlists || [];

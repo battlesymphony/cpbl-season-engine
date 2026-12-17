@@ -1,13 +1,13 @@
 {
  "version": 1,
- "generatedAt": "2026-12-04T13:35:21.940Z",
+ "generatedAt": "2026-12-17T12:51:18.423Z",
  "season": 2026,
  "firstDate": "2026-03-28",
  "lastDate": "2026-10-06",
  "playedCount": 360,
  "opts": {
   "k": 25,
-  "nSims": 2000,
+  "nSims": 10000,
   "everyDays": 7,
   "nGameSims": 800,
   "nSeasonSims": 10000,
@@ -1960,7 +1960,7 @@
  "backtest": {
   "n": 360,
   "bs": {
-   "engine": 0.242,
+   "engine": 0.2418,
    "A": 0.2536,
    "B": 0.2722
   },

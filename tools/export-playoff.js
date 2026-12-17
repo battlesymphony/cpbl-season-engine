@@ -97,7 +97,7 @@ function main() {
     : null;
 
   const k = readK(path.join(ROOT, 'dashboard/data/config.js'));
-  const opts = { k, nSims: 2000, everyDays: 7, nGameSims: 800, nSeasonSims: 10000, prev };
+  const opts = { k, nSims: 10000, everyDays: 7, nGameSims: 800, nSeasonSims: 10000, prev };
 
   const data = B.normalize(raw);
   const R = B.analyze(data, cfg, opts);

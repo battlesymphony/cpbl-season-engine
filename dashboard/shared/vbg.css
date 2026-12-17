@@ -32,15 +32,39 @@ header.page { border-bottom: 2px solid var(--ink); padding-bottom: var(--s3); }
 .tag { display: inline-block; border: 1.5px solid var(--ink); border-radius: 4px; padding: 0 var(--s1); font: 500 12px/20px var(--sans); margin-left: var(--s1); vertical-align: middle; }
 .tag.fail { color: var(--red-text); border-color: var(--red-text); }
 
-/* 共用導覽列 */
-.sitenav { border-bottom: 1.5px solid var(--ink); background: var(--surface); }
-.sitenav .in { max-width: 1180px; margin: 0 auto; padding: 0 var(--s3); display: flex; flex-wrap: wrap; gap: 0 var(--s3); align-items: center; }
-.sitenav .brand { font: 700 16px/48px var(--display); white-space: nowrap; margin-right: var(--s1); }
-.sitenav a.tab { font: 500 14px/48px var(--sans); text-decoration: none; color: var(--ink-muted); white-space: nowrap; border-bottom: 3px solid transparent; }
+/* 共用頁首：左上 VBG 標誌（點了回首頁），分頁靠右；窄螢幕分頁換到第二列、可左右滑 */
+.sitenav { border-bottom: 1.5px solid var(--ink); background: var(--surface); position: sticky; top: 0; z-index: 10; }
+.sitenav .in { max-width: 1180px; margin: 0 auto; padding: 0 var(--s3); display: flex; align-items: center; gap: var(--s3); min-height: 64px; }
+.sitenav .brand { display: inline-flex; align-items: center; gap: var(--s1); text-decoration: none; color: var(--ink); flex: none; }
+.sitenav .brand .vbg-mark { height: 36px; width: auto; display: block; }
+.sitenav .brand-name { font: 700 16px/1 var(--display); white-space: nowrap; }
+.sitenav .tabs { display: flex; gap: 0 var(--s3); margin-left: auto; overflow-x: auto; scrollbar-width: none; }
+.sitenav .tabs::-webkit-scrollbar { display: none; }
+.sitenav a.tab { font: 500 14px/64px var(--sans); text-decoration: none; color: var(--ink-muted); white-space: nowrap; border-bottom: 3px solid transparent; }
 .sitenav a.tab:hover { color: var(--ink); }
 .sitenav a.tab[aria-current="page"] { color: var(--ink); font-weight: 700; border-bottom-color: var(--stitch-red); }
-@media (max-width: 480px) { .sitenav .in { padding: 0 var(--s2); gap: 0 var(--s2); } .sitenav a.tab { line-height: 40px; } }
-@media (max-width: 480px) { .sitenav .brand { display: none; } }
+.sitenav a:focus-visible { outline: 2px solid var(--stitch-red); outline-offset: 2px; }
+@media (max-width: 720px) {
+  .sitenav .in { flex-wrap: wrap; gap: 0 var(--s2); padding: var(--s1) var(--s2) 0; min-height: 0; }
+  .sitenav .tabs { margin-left: 0; width: 100%; gap: 0 var(--s2); }
+  .sitenav a.tab { line-height: 40px; }
+}
+
+/* 載入畫面：VBG 三個字輪流跳動 */
+.vbg-loader { display: flex; flex-direction: column; align-items: center; gap: var(--s1); padding: var(--s4) 0; color: var(--ink); }
+.vbg-loader .vbg-mark { width: 160px; height: auto; overflow: visible; }
+.vbg-loader .vbg-mark g.v, .vbg-loader .vbg-mark g.b, .vbg-loader .vbg-mark g.g { animation: vbg-hop 1.2s ease-in-out infinite; transform-box: fill-box; }
+.vbg-loader .vbg-mark g.b { animation-delay: .2s; }
+.vbg-loader .vbg-mark g.g { animation-delay: .4s; }
+@keyframes vbg-hop { 0%, 40%, 100% { transform: translateY(0); } 20% { transform: translateY(-18%); } }
+@media (prefers-reduced-motion: reduce) { .vbg-loader .vbg-mark g { animation: none !important; } }
+.vbg-loader-text { font: 500 12px/18px var(--sans); color: var(--ink-muted); }
+
+/* 外站標誌連結（運動視界、野球革命、收聽平台） */
+.venue-logo { display: inline-flex; align-items: center; vertical-align: middle; }
+.venue-logo img { display: block; height: 20px; width: auto; }
+.venue-logo.sportsv { background: #111111; border-radius: 4px; padding: 3px 6px; }
+.venue-logo.sportsv img { height: 14px; }
 
 /* 導流入口：指向 VBG Podcast 與專欄 */
 .gateway { display: flex; flex-wrap: wrap; gap: var(--s1); }

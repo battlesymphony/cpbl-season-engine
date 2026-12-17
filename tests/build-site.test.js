@@ -167,11 +167,32 @@ test('隱私｜網站任何檔案都不能出現 Google 文件連結（草稿是
   }
 });
 
-test('快取｜三個既有頁面都載入新版共用檔（vbg.css 與 site.js 都是 ?v=3）', () => {
+test('快取｜三個既有頁面都載入新版共用檔（vbg.css 與 site.js 都是 ?v=4）', () => {
   const { out } = freshBuild();
   for (const f of ['dashboard/index.html', 'dashboard/cheer.html', 'dashboard/listen.html']) {
     const html = fs.readFileSync(path.join(out, f), 'utf8');
-    assert.ok(html.includes('shared/vbg.css?v=3'), f + ' 的 vbg.css 版本');
-    assert.ok(html.includes('shared/site.js?v=3'), f + ' 的 site.js 版本');
+    assert.ok(html.includes('shared/vbg.css?v=4'), f + ' 的 vbg.css 版本');
+    assert.ok(html.includes('shared/site.js?v=4'), f + ' 的 site.js 版本');
+  }
+});
+
+test('首頁｜Brier 說明改成註腳、有晉級季後賽／直接台灣大賽切換鈕、每場模擬 10,000 次', () => {
+  const { out } = freshBuild();
+  const html = fs.readFileSync(path.join(out, 'dashboard/index.html'), 'utf8');
+  assert.ok(!html.includes('均方差'), '拿掉術語說明');
+  assert.ok(html.includes('class="footnote"'));
+  assert.ok(html.includes('data-m="playoff"') && html.includes('data-m="direct"'));
+  assert.ok(html.includes('class="vbg-loader"'));
+  const playoff = JSON.parse(fs.readFileSync(path.join(out, 'dashboard/data/playoff.json'), 'utf8'));
+  assert.equal(playoff.opts.nSims, 10000);
+});
+
+test('Podcast 頁｜專欄區移到專欄分頁，收聽平台以 Apple Podcasts、Spotify 標誌為主', () => {
+  const { out } = freshBuild();
+  const html = fs.readFileSync(path.join(out, 'dashboard/listen.html'), 'utf8');
+  assert.ok(!html.includes('id="column-list"'));
+  assert.ok(html.includes("logo: 'shared/logos/apple-podcasts.png'") && html.includes("logo: 'shared/logos/spotify.ico'"));
+  for (const f of ['apple-podcasts.png', 'spotify.ico', 'sportsv.svg', 'rebas.png']) {
+    assert.ok(fs.existsSync(path.join(out, 'dashboard/shared/logos', f)), f + ' 有一起部署');
   }
 });

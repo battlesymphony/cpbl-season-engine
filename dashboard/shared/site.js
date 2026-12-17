@@ -4,7 +4,7 @@
  *
  * 頁面用法：
  *   <nav id="sitenav"></nav> ……內容…… <footer class="site" id="sitefooter"></footer>
- *   <script src="shared/site.js?v=3"></script>
+ *   <script src="shared/site.js?v=4"></script>
  *   子資料夾頁面（例如 dashboard/columns/）在 <body> 加 data-base="../"，導覽列與頁尾連結會自動加上前綴。
  *   需要顯示資料更新時間的頁面呼叫 VBGSite.setUpdated('2026-12-01T03:00:00Z')。
  */
@@ -33,6 +33,22 @@
     { href: 'listen.html#podcast', label: '聽 VBG Podcast', primary: true },
     { href: 'columns/index.html', label: '讀 VBG 專欄' },
   ];
+  // VBG 標誌（取自 VBG Podcast 的 vbg-mark-color.svg）：線條改用 currentColor，深色模式自動變白。
+  // 三組圖形各帶 class（v、b、g），載入動畫讓它們輪流跳動。
+  const MARK_SVG = '<svg class="vbg-mark" xmlns="http://www.w3.org/2000/svg" viewBox="16 47 262 152" aria-hidden="true" focusable="false">' +
+    '<g class="v" stroke="currentColor" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" fill="#F8CBAD">' +
+    '<polygon points="21.7,63.3 31.7,59.7 65,137.5 54.2,140.8"/><polygon points="56.7,141.7 65,139 77,167 69.2,170"/>' +
+    '<polygon points="115,59.7 125,63.3 93.3,140.8 82.5,137.5"/><polygon points="84.2,140 91.7,141.7 82,170 74.2,164"/>' +
+    '<polygon points="68.5,168 77,165 87.5,189 79.5,191.5"/><polygon points="82.5,168 74,165 63.5,189 71.5,191.5"/>' +
+    '<path d="M60,188.5 L72.5,192.5 M87.5,188.5 L75,192.5" fill="none" stroke-width="4.5"/></g>' +
+    '<g class="b" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linejoin="miter">' +
+    '<polygon points="130,52.5 165,52.5 201,88 165,123 130,123"/><polygon points="130,123 165,123 201,158 165,194 130,194"/></g>' +
+    '<g class="g"><path d="M269,89.3 A35.8,71.5 0 1 0 258,182" fill="none" stroke="currentColor" stroke-width="4.2"/>' +
+    '<g fill="none" stroke="#FF0000" stroke-width="3.2" stroke-linecap="round"><path d="M207,155 Q238,144 266,155"/>' +
+    '<path d="M211.8,147 L214.8,158M220.2,145.3 L223.2,156.3M227.7,144.3 L230.7,155.3M236,143.8 L239,154.8M244.3,144.1 L247.3,155.1M251.8,145.1 L254.8,156.1"/></g>' +
+    '<rect x="262.5" y="155" width="7.5" height="22" rx="3.7" fill="currentColor"/>' +
+    '<path d="M258.5,171.5 Q258.5,183 266.2,183 Q274,183 274,171.5 M266.2,183 L266.2,190" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>' +
+    '<rect x="258" y="190" width="15" height="4.5" fill="currentColor"/></g></svg>';
   const OWN_URL_RE = /^columns\/[a-z0-9-]+\.html$/;
   const STALE_DAYS = 3;
   const DAY = 864e5;
@@ -112,14 +128,22 @@
       nav.className = 'sitenav';
       nav.setAttribute('aria-label', '網站導覽');
       const inner = h('div', { class: 'in' });
-      inner.appendChild(h('span', { class: 'brand' }, 'VBG｜中職生態系'));
+      // 常見網站版型：左上標誌（點了回首頁），分頁在右
+      const brand = h('a', { class: 'brand', href: homeHref(base), 'aria-label': 'VBG｜中職生態系 首頁' });
+      brand.innerHTML = MARK_SVG;
+      brand.appendChild(h('span', { class: 'brand-name' }, '中職生態系'));
+      inner.appendChild(brand);
+      const tabs = h('div', { class: 'tabs' });
       navItems(base, location.pathname).forEach((item) => {
         const a = h('a', { class: 'tab', href: item.href }, item.label);
         if (item.current) a.setAttribute('aria-current', 'page');
-        inner.appendChild(a);
+        tabs.appendChild(a);
       });
+      inner.appendChild(tabs);
       nav.replaceChildren(inner);
     }
+    document.querySelectorAll('.vbg-loader').forEach(fillLoader);
+    wirePast();
     const foot = document.getElementById('sitefooter');
     if (foot && !foot.querySelector('.gateway')) {
       const top = document.createDocumentFragment();
@@ -128,6 +152,35 @@
       foot.prepend(top);
       if (!foot.querySelector('#updated')) foot.appendChild(h('p', { class: 'caption', id: 'updated' }));
     }
+  }
+
+  /** 首頁網址（左上標誌連到這裡）。 */
+  function homeHref(base) {
+    return (base || '') + 'index.html';
+  }
+
+  /** 載入畫面：VBG 三個字輪流跳動。放一個空的 <div class="vbg-loader"></div> 就會自動填入。 */
+  function fillLoader(box) {
+    if (box.firstChild) return;
+    box.setAttribute('role', 'status');
+    box.innerHTML = MARK_SVG;
+    box.appendChild(h('span', { class: 'vbg-loader-text' }, box.getAttribute('data-text') || '載入中…'));
+  }
+
+  /** 專欄頁「過往文章」：一次只展開一季；「全部展開」鈕切換全開／收回到最新一季。 */
+  function wirePast() {
+    const btn = document.getElementById('past-expand');
+    if (!btn) return;
+    const years = Array.from(document.querySelectorAll('details.past-year'));
+    btn.addEventListener('click', () => {
+      const expand = btn.getAttribute('aria-expanded') !== 'true';
+      years.forEach((d, i) => {
+        if (expand) { d.removeAttribute('name'); d.open = true; }
+        else { d.open = i === 0; d.setAttribute('name', 'past-year'); }
+      });
+      btn.setAttribute('aria-expanded', String(expand));
+      btn.textContent = expand ? '全部收合' : '全部展開';
+    });
   }
 
   /** 頁面拿到資料後呼叫，標示最後一次成功抓取的時間。 */
@@ -139,5 +192,5 @@
     n.classList.toggle('stale', f.stale);
   }
 
-  return { PAGES, GATEWAY, STALE_DAYS, currentPage, freshness, mount, setUpdated, gatewayLinks, navItems, gatewayItems, mergeLatest };
+  return { PAGES, GATEWAY, STALE_DAYS, MARK_SVG, homeHref, currentPage, freshness, mount, setUpdated, gatewayLinks, navItems, gatewayItems, mergeLatest };
 });

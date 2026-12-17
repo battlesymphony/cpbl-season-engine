@@ -89,13 +89,13 @@ test('文章頁｜訂閱區塊：現階段放 RSS', () => {
 
 test('文章頁｜共用樣式、導覽列、頁尾與唯一的一支程式', () => {
   const h = renderArticle(A, CTX);
-  assert.ok(h.includes('<link rel="stylesheet" href="../shared/vbg.css?v=3">'));
-  assert.ok(h.includes('<link rel="stylesheet" href="../shared/column.css?v=1">'));
+  assert.ok(h.includes('<link rel="stylesheet" href="../shared/vbg.css?v=4">'));
+  assert.ok(h.includes('<link rel="stylesheet" href="../shared/column.css?v=2">'));
   assert.ok(h.includes('<body data-base="../">'));
   assert.ok(h.includes('<nav id="sitenav"></nav>'));
   assert.ok(h.includes('<footer class="site" id="sitefooter"></footer>'));
   assert.equal(count(h, /<script/g), 1);
-  assert.ok(h.includes('<script src="../shared/site.js?v=3"></script>'));
+  assert.ok(h.includes('<script src="../shared/site.js?v=4"></script>'));
   assert.ok(h.includes('<meta name="viewport" content="width=device-width, initial-scale=1">'));
 });
 
@@ -128,7 +128,7 @@ test('列表｜頁面標題、分享預覽、訂閱區塊、共用樣式與程�
   assert.ok(h.includes('id="subscribe"'));
   assert.ok(h.includes('<body data-base="../">'));
   assert.equal(count(h, /<script/g), 1);
-  assert.ok(h.includes('<script src="../shared/site.js?v=3"></script>'));
+  assert.ok(h.includes('<script src="../shared/site.js?v=4"></script>'));
 });
 
 // ---------- feed.xml ----------
@@ -216,19 +216,37 @@ test('過往文章｜設定：草稿的 Google 文件連結絕不能上網站', 
   assert.throws(() => validatePast({ columns: [{ date: '2025-01-05', title: 'T', venue: '運動視界', url: 'https://docs.google.com/document/d/x/edit' }] }), /Google/);
 });
 
-test('過往文章｜列表下半部依年份分組，有網址才放連結，非運動視界標出刊登處', () => {
+test('過往文章｜歷年收成一條捲動區，每季一個區塊，只預設展開最新一季，附「全部展開」鈕', () => {
   const h = renderIndex([A], CTX, validatePast(PAST));
   const past = h.slice(h.indexOf('id="past"'));
   assert.ok(h.indexOf('id="subscribe"') < h.indexOf('id="past"'), '本站文章與訂閱在上，過往文章在下');
   assert.ok(past.includes('<h2 id="past-title">過往文章</h2>'));
   assert.ok(past.includes('共 3 篇'));
-  assert.ok(past.indexOf('<h3>2026</h3>') < past.indexOf('<h3>2025</h3>'));
-  assert.ok(!past.includes('<h3>2024</h3>'));
-  assert.ok(past.includes('<a href="https://www.sportsv.net/articles/129752">二軍常駐啦啦隊</a>'));
-  assert.ok(past.includes('<span>舊文&lt;一&gt;</span>'), '沒有網址的只顯示標題');
-  assert.ok(past.includes('WPA &amp; 情境</span> <span class="tag">野球革命</span>'));
-  assert.equal((past.match(/class="tag">運動視界/g) || []).length, 0, '運動視界不另外標示');
-  assert.ok(past.indexOf('二軍常駐') < past.indexOf('WPA') && past.indexOf('WPA') < past.indexOf('舊文&lt;一'));
+  assert.ok(past.includes('<div class="past-scroll" id="past-scroll">'));
+  assert.ok(past.includes('<button type="button" class="btn" id="past-expand" aria-expanded="false" aria-controls="past-scroll">全部展開</button>'));
+  const years = past.match(/<details class="past-year" name="past-year"( open)?>/g);
+  assert.equal(years.length, 2, '2026、2025 兩季');
+  assert.equal(years.filter((d) => d.includes(' open')).length, 1, '只展開一季');
+  assert.ok(past.indexOf('<details class="past-year" name="past-year" open>') < past.indexOf('2026</span>'), '展開的是最新一季');
+  assert.ok(past.indexOf('2026</span>') < past.indexOf('2025</span>'));
+  assert.ok(past.includes('<span class="caption">2 篇</span>'));
+});
+
+test('過往文章｜運動視界文章附標誌連結到原文，野球革命附標誌，沒有網址只顯示標題', () => {
+  const past = renderIndex([A], CTX, validatePast(PAST)).split('id="past"')[1];
+  assert.ok(past.includes('<a href="https://www.sportsv.net/articles/129752">二軍常駐啦啦隊</a> <a class="venue-logo sportsv" href="https://www.sportsv.net/articles/129752" title="在運動視界閱讀" aria-label="在運動視界閱讀"><img src="../shared/logos/sportsv.svg" alt="運動視界" loading="lazy"></a>'));
+  assert.ok(past.includes('<span>WPA &amp; 情境</span> <span class="venue-logo rebas" title="刊登於野球革命"><img src="../shared/logos/rebas.png" alt="野球革命" loading="lazy"></span>'));
+  assert.ok(past.includes('<span>舊文&lt;一&gt;</span> <span class="venue-logo sportsv"'), '沒有網址：標誌不做連結');
+  assert.ok(past.indexOf('二軍常駐') < past.indexOf('WPA') && past.indexOf('WPA') < past.indexOf('舊文&lt;一'), '從最新排起');
+});
+
+test('專欄列表｜本站文章同步刊在運動視界時附標誌連結，且不在過往文章重複列出', () => {
+  const mirrorPast = validatePast({ columns: PAST.columns.concat([{ date: A.date, title: A.title, venue: '運動視界', url: 'https://www.sportsv.net/articles/1' }]) });
+  const h = renderIndex([A], CTX, mirrorPast);
+  const [top, past] = h.split('id="past"');
+  assert.ok(top.includes('<a class="venue-logo sportsv" href="https://www.sportsv.net/articles/1"'), '本站文章旁有運動視界標誌');
+  assert.ok(!past.includes('https://www.sportsv.net/articles/1"'), '過往文章不再列這篇');
+  assert.ok(past.includes('共 3 篇'));
 });
 
 test('過往文章｜沒有傳入時不輸出這個區塊', () => {

@@ -77,7 +77,33 @@ function validatePast(cfg) {
   return rows.map(({ date, title, venue, url }) => ({ date, title, venue, url }));
 }
 
-function renderPast(past) {
+// 刊登處標誌（圖示取自各站官網，放在 dashboard/shared/logos/）
+const VENUE_LOGOS = {
+  '運動視界': { cls: 'sportsv', src: 'sportsv.svg' },
+  '野球革命': { cls: 'rebas', src: 'rebas.png' },
+};
+
+/** 刊登處標誌；有網址時整個標誌就是連到原文的連結。沒有對應標誌的刊登處改用文字標籤。 */
+function venueLogo(venue, url, logoBase) {
+  const v = VENUE_LOGOS[venue];
+  if (!v) {
+    if (!venue) return '';
+    return url
+      ? `<a class="tag" href="${escHtml(url)}">${escHtml(venue)}</a>`
+      : `<span class="tag">${escHtml(venue)}</span>`;
+  }
+  const img = `<img src="${escHtml(logoBase + v.src)}" alt="${escHtml(venue)}" loading="lazy">`;
+  return url
+    ? `<a class="venue-logo ${v.cls}" href="${escHtml(url)}" title="在${escHtml(venue)}閱讀" aria-label="在${escHtml(venue)}閱讀">${img}</a>`
+    : `<span class="venue-logo ${v.cls}" title="刊登於${escHtml(venue)}">${img}</span>`;
+}
+
+/** 本站文章若也刊在運動視界（過往文章裡同日期、同標題），回傳那一筆。 */
+function findMirror(col, past) {
+  return (past || []).find((row) => row.url && row.date === col.date && row.title === col.title) || null;
+}
+
+function renderPast(past, logoBase = '../shared/logos/') {
   if (!Array.isArray(past) || past.length === 0) return '';
   const groups = new Map();
   for (const row of past) {
@@ -89,25 +115,32 @@ function renderPast(past) {
   const latestYear = years[0];
   const earliestYear = years[years.length - 1];
 
+  // 歷年收成一條捲動區：每季一個可展開的區塊，同一時間只展開一季（name 相同的 details 互斥），
+  // 預設展開最新一季；「全部展開」鈕由 site.js 接手。
   const lines = [
     '<section class="past" id="past" aria-labelledby="past-title">',
+    '<div class="past-head">',
     '<h2 id="past-title">過往文章</h2>',
-    `<p class="caption">${escHtml(earliestYear)} 至 ${escHtml(latestYear)} 年發表在運動視界等平台的舊文，共 ${past.length} 篇；有網址的可以點進原文。</p>`,
+    '<button type="button" class="btn" id="past-expand" aria-expanded="false" aria-controls="past-scroll">全部展開</button>',
+    '</div>',
+    `<p class="caption">${escHtml(earliestYear)} 至 ${escHtml(latestYear)} 年發表在運動視界等平台的舊文，共 ${past.length} 篇；點標題或標誌可以讀原文。</p>`,
+    '<div class="past-scroll" id="past-scroll">',
   ];
-  for (const year of years) {
-    lines.push(`<h3>${escHtml(year)}</h3>`);
+  years.forEach((year, idx) => {
+    const rows = groups.get(year);
+    lines.push(`<details class="past-year" name="past-year"${idx === 0 ? ' open' : ''}>`);
+    lines.push(`<summary><span class="past-year-label">${escHtml(year)}</span> <span class="caption">${rows.length} 篇</span></summary>`);
     lines.push('<ul class="past-list">');
-    for (const row of groups.get(year)) {
+    for (const row of rows) {
       const titleHtml = row.url
         ? `<a href="${escHtml(row.url)}">${escHtml(row.title)}</a>`
         : `<span>${escHtml(row.title)}</span>`;
-      const venueTag = row.venue && row.venue !== '運動視界'
-        ? ` <span class="tag">${escHtml(row.venue)}</span>`
-        : '';
-      lines.push(`<li><span class="caption">${escHtml(row.date)}</span> ${titleHtml}${venueTag}</li>`);
+      lines.push(`<li><span class="caption">${escHtml(row.date)}</span> ${titleHtml} ${venueLogo(row.venue, row.url, logoBase)}</li>`);
     }
     lines.push('</ul>');
-  }
+    lines.push('</details>');
+  });
+  lines.push('</div>');
   lines.push('</section>');
   return lines.join('\n');
 }
@@ -165,8 +198,8 @@ function renderArticle(col, ctx) {
     `<meta property="og:image" content="${escHtml(ogImage)}">`,
     `<meta property="article:published_time" content="${date}">`,
     `<link rel="alternate" type="application/rss+xml" title="${columnsTitle}" href="${escHtml(rssUrl)}">`,
-    '<link rel="stylesheet" href="../shared/vbg.css?v=3">',
-    '<link rel="stylesheet" href="../shared/column.css?v=1">',
+    '<link rel="stylesheet" href="../shared/vbg.css?v=4">',
+    '<link rel="stylesheet" href="../shared/column.css?v=2">',
     '</head>',
     '<body data-base="../">',
     '<nav id="sitenav"></nav>',
@@ -188,7 +221,7 @@ function renderArticle(col, ctx) {
     renderSubscribe(ctx, rssUrl),
     '</main>',
     '<footer class="site" id="sitefooter"></footer>',
-    '<script src="../shared/site.js?v=3"></script>',
+    '<script src="../shared/site.js?v=4"></script>',
     '</body>',
     '</html>',
     '',
@@ -208,13 +241,16 @@ function renderIndex(cols, ctx, past = []) {
   if (cols.length === 0) {
     contentHtml = '<p class="status-box">第一篇即將上線，先用 RSS 訂閱吧。</p>';
   } else {
-    const items = cols.map((col) =>
-      `<li><a href="${escHtml(col.slug)}.html">${escHtml(col.title)}</a><span class="caption">${escHtml(col.date)}</span><p>${escHtml(col.summary)}</p></li>`
-    );
+    // 從最新排起（loadColumns 已依日期新到舊）；同步刊在運動視界的文章附上運動視界標誌連結
+    const items = cols.map((col) => {
+      const mirror = findMirror(col, past);
+      const logo = mirror ? ' ' + venueLogo(mirror.venue, mirror.url, '../shared/logos/') : '';
+      return `<li><a href="${escHtml(col.slug)}.html">${escHtml(col.title)}</a><span class="caption">${escHtml(col.date)}${logo}</span><p>${escHtml(col.summary)}</p></li>`;
+    });
     contentHtml = ['<ul class="column-list">', ...items, '</ul>'].join('\n');
   }
 
-  const pastHtml = renderPast(past);
+  const pastHtml = renderPast(past.filter((row) => !cols.some((col) => findMirror(col, [row]))));
   const lines = [
     '<!doctype html>',
     '<html lang="zh-Hant">',
@@ -231,8 +267,8 @@ function renderIndex(cols, ctx, past = []) {
     `<meta property="og:url" content="${escHtml(listUrl)}">`,
     `<meta property="og:image" content="${escHtml(ogImage)}">`,
     `<link rel="alternate" type="application/rss+xml" title="${columnsTitle}" href="${escHtml(rssUrl)}">`,
-    '<link rel="stylesheet" href="../shared/vbg.css?v=3">',
-    '<link rel="stylesheet" href="../shared/column.css?v=1">',
+    '<link rel="stylesheet" href="../shared/vbg.css?v=4">',
+    '<link rel="stylesheet" href="../shared/column.css?v=2">',
     '</head>',
     '<body data-base="../">',
     '<nav id="sitenav"></nav>',
@@ -248,7 +284,7 @@ function renderIndex(cols, ctx, past = []) {
   lines.push(
     '</main>',
     '<footer class="site" id="sitefooter"></footer>',
-    '<script src="../shared/site.js?v=3"></script>',
+    '<script src="../shared/site.js?v=4"></script>',
     '</body>',
     '</html>',
     ''
@@ -309,4 +345,5 @@ function columnsIndexJson(cols) {
   };
 }
 
-module.exports = { renderArticle, renderIndex, renderFeed, columnsIndexJson, articleUrl, rfc822, validatePast };
+module.exports = {
+  venueLogo, renderArticle, renderIndex, renderFeed, columnsIndexJson, articleUrl, rfc822, validatePast };

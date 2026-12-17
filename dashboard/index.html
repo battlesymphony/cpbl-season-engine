@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Noto+Sans+TC:wght@400;500;700&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="shared/vbg.css?v=3">
+<link rel="stylesheet" href="shared/vbg.css?v=4">
 <style>
   /* 共用的色彩、字型、導覽列與頁尾在 shared/vbg.css；這裡只放第一頁自己的版面 */
   .notice { margin-top: var(--s3); padding: var(--s2) var(--s3); background: var(--surface-tint); border: 1.5px solid var(--ink); border-radius: 12px; font-size: 14px; line-height: 22px; }
@@ -42,10 +42,11 @@
   thead th:first-child, tbody td:first-child { text-align: left; }
   tbody td { padding: var(--s1); text-align: right; border-bottom: 1px solid var(--hairline); font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
   tbody td:first-child { font-family: var(--sans); }
+  thead th[data-m] { white-space: normal; min-width: 4.5em; }
   tbody tr:nth-child(even) { background: var(--surface-tint); }
   tbody tr { cursor: pointer; }
   tbody tr.on td:first-child { font-weight: 700; box-shadow: none; text-decoration: underline; text-decoration-color: var(--team, var(--ink)); text-decoration-thickness: 3px; text-underline-offset: 4px; }
-  .swatch { display: inline-block; vertical-align: middle; margin-right: var(--s1); }
+  .swatch { display: inline-block; vertical-align: middle; margin-right: 6px; width: 20px; height: auto; }
 
   .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); margin-top: var(--s3); }
   @media (max-width: 720px) { .tiles { grid-template-columns: 1fr; } }
@@ -54,7 +55,18 @@
   .tile.main .caption { color: #111111; }
   .tile .label { font: 500 12px/16px var(--mono); margin: 0 0 var(--s1); }
   .stat { font: 600 56px/56px var(--display); font-variant-numeric: tabular-nums; margin: 0 0 var(--s1); }
-  ul.notes { margin: var(--s3) 0 0; padding-left: 1.2em; color: var(--ink-muted); font-size: 14px; line-height: 22px; }
+  .footnote { margin: var(--s3) 0 0; padding-top: var(--s2); border-top: 1px solid var(--hairline); color: var(--ink-muted); font-size: 13px; line-height: 22px; }
+  .footnote p { margin: 0 0 var(--s1); }
+  /* 晉級季後賽／直接台灣大賽 切換鈕：圖與表一起切 */
+  .metric-toggle { display: inline-flex; border: 1.5px solid var(--ink); border-radius: 4px; overflow: hidden; margin-top: var(--s3); }
+  .metric-toggle button { font: 500 14px/22px var(--sans); padding: 4px var(--s2); border: 0; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .metric-toggle button + button { border-left: 1.5px solid var(--ink); }
+  .metric-toggle button[aria-pressed="true"] { background: var(--bat-peach); color: #111111; font-weight: 700; }
+  .metric-toggle button:focus-visible { outline: 2px solid var(--stitch-red); outline-offset: -3px; }
+  thead th.active { color: var(--ink); font-weight: 700; }
+  tbody td.active { font-weight: 700; }
+  /* 季後賽機率已確定為 0（淘汰）的隊伍：整列半透明 */
+  tbody tr.out { opacity: .4; }
 </style>
 </head>
 <body>
@@ -69,12 +81,17 @@
   <div class="notice hidden" id="demo-notice"><b>示範資料。</b>以下球隊與戰績都是引擎自己模擬出來的虛構賽季，只用來確認流程與版面，不是中職實際戰績。在 <code>data/config.js</code> 填入 Google Sheet 的 CSV 網址後，這一頁就改讀官網回填的逐場資料。</div>
 
   <div class="progress" id="progress">
-    <div class="bar"><i id="bar"></i></div>
+    <div class="vbg-loader" data-text="正在載入季後賽機率…"></div>
+    <div class="bar" id="bar-wrap"><i id="bar"></i></div>
     <p class="caption" id="progress-text">準備中</p>
   </div>
 
   <div id="content" class="hidden">
     <section>
+      <div class="metric-toggle" role="group" aria-label="切換顯示的機率">
+        <button type="button" data-m="playoff" aria-pressed="true">晉級季後賽</button>
+        <button type="button" data-m="direct" aria-pressed="false">直接台灣大賽</button>
+      </div>
       <div class="split">
         <div>
           <div class="chart" id="chart"></div>
@@ -82,7 +99,7 @@
         </div>
         <div>
           <table>
-            <thead><tr><th>球隊</th><th>戰績</th><th>季後賽</th><th>直晉台灣大賽</th></tr></thead>
+            <thead><tr><th>球隊</th><th>戰績</th><th data-m="playoff">晉級季後賽</th><th data-m="direct">直接台灣大賽</th></tr></thead>
             <tbody id="rows"></tbody>
           </table>
           <p class="caption" id="table-caption"></p>
@@ -98,11 +115,11 @@
         <div class="tile"><p class="label">基準線 A｜主場固定勝率</p><p class="stat" id="bs-a"></p><p class="caption" id="bs-a-note"></p></div>
         <div class="tile"><p class="label">基準線 B｜目前戰績 log5</p><p class="stat" id="bs-b"></p><p class="caption" id="bs-b-note"></p></div>
       </div>
-      <ul class="notes">
-        <li>Brier 分數是預測勝率與實際結果的均方差，越低越準；一律猜 50% 大約是 0.25（有和局時略低）。和局以 0.5 計。</li>
-        <li>驗收條件只有一個：引擎的分數同時低於兩條基準線。季後賽曲線只當合理性檢查。</li>
-        <li>一季只有幾百場，分數差距小於約 0.005 時落在抽樣雜訊內，不能說誰比較準。</li>
-      </ul>
+      <div class="footnote">
+        <p>＊Brier 分數怎麼看：每場比賽開打前，先說「主隊有幾成機會贏」，比完再對答案，猜得越接近、扣分越少，所以<b>分數越低越準</b>。如果每場都只說「一半一半」，大約會拿到 0.25。</p>
+        <p>＊另外兩張卡是拿來比較的簡單猜法：A 是「主場球隊固定有某個勝率」，B 是「照兩隊目前的戰績來猜」。賽季引擎要比這兩種都準，才算通過。</p>
+        <p>＊一季只有幾百場比賽，分數只差 0.005 以內時，可能只是運氣好壞，不能說誰比較準。</p>
+      </div>
     </section>
   </div>
 
@@ -111,7 +128,7 @@
   </footer>
 </main>
 
-<script src="shared/site.js?v=3"></script>
+<script src="shared/site.js?v=4"></script>
 <script src="../engine/engine.js?v=4"></script>
 <script src="../engine/backtest.js?v=4"></script>
 <script src="data/config.js?v=4"></script>
@@ -122,14 +139,21 @@
   const B = window.CPBLBacktest, CONFIG = window.CPBL_CONFIG || {};
   const $ = (id) => document.getElementById(id);
   const SVG = 'http://www.w3.org/2000/svg';
-  // 隊色 [淺色底, 深色底]：深色底用較亮的版本，確保看得清楚
+  // 隊色 [淺色底, 深色底]，2026-12-17 依各隊維基百科資訊框與球衣配色重新核對：
+  // 兄弟＝黃＋海軍藍（#FCCF00、#0B1B3D）、統一獅橘、樂天胭脂紅、富邦藍、味全紅、台鋼綠。深色底用較亮的版本。
   const TEAM_COLORS = {
-    '中信兄弟': ['#B38600', '#FFD100'], '統一7-ELEVEn獅': ['#F37021', '#FF8A3D'], '樂天桃猿': ['#8C1D40', '#D63384'],
-    '富邦悍將': ['#00529B', '#5AA9F0'], '味全龍': ['#D71920', '#FF5A5A'], '台鋼雄鷹': ['#00704A', '#34C08D'],
+    '中信兄弟': ['#FCCF00', '#FCCF00'], '統一7-ELEVEn獅': ['#E88220', '#FF9A4D'], '樂天桃猿': ['#8C1D40', '#E0607E'],
+    '富邦悍將': ['#004A9C', '#5AA9F0'], '味全龍': ['#E50012', '#FF5A5A'], '台鋼雄鷹': ['#006400', '#3FBF6A'],
   };
+  // 兄弟黃在白底看不清楚：淺色模式在黃線外包一圈海軍藍，隊名文字也改用海軍藍
+  const CASING = { '中信兄弟': '#0B1B3D' };
   const FALLBACK = Object.values(TEAM_COLORS);
   const darkMode = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   const colorOf = (team, i) => (TEAM_COLORS[team] || FALLBACK[i % FALLBACK.length])[darkMode ? 1 : 0];
+  const casingOf = (team) => (darkMode ? null : CASING[team] || null);
+  const textColorOf = (team, i) => casingOf(team) || colorOf(team, i);
+  const METRIC_LABEL = { playoff: '晉級季後賽', direct: '直接台灣大賽' };
+  let metric = 'playoff';
   // 單調三次內插：曲線平滑通過每個估計點，且不會衝出相鄰兩點的範圍（不會超過 0–100%）
   function smoothPath(P) {
     const n = P.length, f = (v) => v.toFixed(1);
@@ -233,7 +257,8 @@
     const W = 720, H = 400, m = { l: 44, r: 96, t: 12, b: 28 };
     const x = (p) => m.l + (W - m.l - m.r) * (t1 > t0 ? (xDate(p) - t0) / (t1 - t0) : 0);
     const y = (v) => m.t + (H - m.t - m.b) * (1 - v);
-    const svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': '各隊季後賽機率隨時間變化' });
+    const val = (p, i) => p.teams[i][metric];
+    const svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': '各隊' + METRIC_LABEL[metric] + '機率隨時間變化' });
     // 心電圖紙格線：每 5% 一條細線，橫向同樣間距
     const cell = (H - m.t - m.b) / 20;
     for (let k = 1; k < 20; k++) if (k % 5) svg.appendChild(el('line', { class: 'grid minor', x1: m.l, x2: W - m.r, y1: m.t + k * cell, y2: m.t + k * cell }));
@@ -251,23 +276,27 @@
     });
     const order = teams.map((_, i) => i).filter((i) => i !== focus).concat([focus]); // 主系列畫在最上層
     order.forEach((i) => {
-      const d = smoothPath(pts.map((p) => [x(p), y(p.teams[i].playoff)]));
-      svg.appendChild(el('path', { class: 'line' + (i === focus ? ' on' : '') + (firstDraw ? ' sweep' : ''), d, pathLength: 1, stroke: colorOf(teams[i], i) }));
+      const d = smoothPath(pts.map((p) => [x(p), y(val(p, i))]));
+      const cls = 'line' + (i === focus ? ' on' : '') + (firstDraw ? ' sweep' : '');
+      const casing = casingOf(teams[i]);
+      if (casing) svg.appendChild(el('path', { class: cls, d, pathLength: 1, stroke: casing, style: 'stroke-width:' + (i === focus ? 6.5 : 4.5) }));
+      svg.appendChild(el('path', { class: cls, d, pathLength: 1, stroke: colorOf(teams[i], i) }));
     });
     // 線尾直接標隊名，避開重疊
-    const labels = teams.map((t, i) => ({ i, t, y: y(last.teams[i].playoff) })).sort((a, b) => a.y - b.y);
+    const labels = teams.map((t, i) => ({ i, t, y: y(val(last, i)) })).sort((a, b) => a.y - b.y);
     for (let j = 1; j < labels.length; j++) if (labels[j].y - labels[j - 1].y < 15) labels[j].y = labels[j - 1].y + 15;
-    const over = labels.length ? labels[labels.length - 1].y - (H - m.b + 4) : 0;
-    if (over > 0) labels.forEach((l) => { l.y -= over; });
+    // 超出底部時由下往上推，只移動擠在一起的那一群，不影響上方的隊名
+    const bottom = H - m.b + 4;
+    for (let j = labels.length - 1; j >= 0; j--) labels[j].y = Math.min(labels[j].y, j === labels.length - 1 ? bottom : labels[j + 1].y - 15);
     labels.forEach((l) => {
-      const n = el('text', { class: 'endlabel' + (l.i === focus ? ' on' : ''), x: W - m.r + 8, y: l.y + 4, style: 'fill:' + colorOf(l.t, l.i) }, l.t);
+      const n = el('text', { class: 'endlabel' + (l.i === focus ? ' on' : ''), x: W - m.r + 8, y: l.y + 4, style: 'fill:' + textColorOf(l.t, l.i) }, l.t);
       n.addEventListener('click', () => { focus = l.i; render(); });
       svg.appendChild(n);
     });
     const idx = hoverIdx === null ? pts.length - 1 : hoverIdx, cur = pts[idx];
     if (hoverIdx !== null) {
       svg.appendChild(el('line', { class: 'cursor', x1: x(cur), x2: x(cur), y1: m.t, y2: H - m.b }));
-      teams.forEach((_, i) => svg.appendChild(el('circle', { class: 'dot' + (i === focus ? ' on' : ''), cx: x(cur), cy: y(cur.teams[i].playoff), r: i === focus ? 5 : 3.5, stroke: colorOf(teams[i], i) })));
+      teams.forEach((_, i) => svg.appendChild(el('circle', { class: 'dot' + (i === focus ? ' on' : ''), cx: x(cur), cy: y(val(cur, i)), r: i === focus ? 5 : 3.5, stroke: textColorOf(teams[i], i) })));
     }
     const hit = el('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent' });
     hit.addEventListener('mousemove', (e) => {
@@ -282,20 +311,26 @@
     firstDraw = false;
 
     // 表格：驗證依據，與圖表並排
-    const rows = teams.map((t, i) => ({ i, t, rec: cur.record[i], p: cur.teams[i] })).sort((a, b) => b.p.playoff - a.p.playoff || b.p.direct - a.p.direct || b.rec.w * (a.rec.w + a.rec.l) - a.rec.w * (b.rec.w + b.rec.l));
+    const rows = teams.map((t, i) => ({ i, t, rec: cur.record[i], p: cur.teams[i] })).sort((a, b) => b.p[metric] - a.p[metric] || b.p.playoff - a.p.playoff || b.p.direct - a.p.direct || b.rec.w * (a.rec.w + a.rec.l) - a.rec.w * (b.rec.w + b.rec.l));
     $('rows').replaceChildren(...rows.map((r) => {
       const tr = document.createElement('tr');
-      if (r.i === focus) { tr.className = 'on'; tr.style.setProperty('--team', colorOf(r.t, r.i)); }
+      if (r.i === focus) { tr.classList.add('on'); tr.style.setProperty('--team', textColorOf(r.t, r.i)); }
+      if (r.p.playoff === 0) { tr.classList.add('out'); tr.title = '季後賽機率已確定為 0'; }
       const sw = el('svg', { class: 'swatch', width: 28, height: 10, viewBox: '0 0 28 10' });
+      if (casingOf(r.t)) sw.appendChild(el('line', { class: 'line on', x1: 2, x2: 26, y1: 5, y2: 5, stroke: casingOf(r.t), style: 'stroke-width:6.5' }));
       sw.appendChild(el('line', { class: 'line on', x1: 2, x2: 26, y1: 5, y2: 5, stroke: colorOf(r.t, r.i) }));
       const name = document.createElement('td');
       name.appendChild(sw); name.appendChild(document.createTextNode(r.t));
       tr.appendChild(name);
-      [r.rec.w + '-' + r.rec.l + (r.rec.t ? '-' + r.rec.t : ''), pct(r.p.playoff), pct(r.p.direct)].forEach((v) => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
+      [[r.rec.w + '-' + r.rec.l + (r.rec.t ? '-' + r.rec.t : ''), ''], [pct(r.p.playoff), 'playoff'], [pct(r.p.direct), 'direct']].forEach(([v, m]) => { const td = document.createElement('td'); td.textContent = v; if (m === metric) td.className = 'active'; tr.appendChild(td); });
       tr.addEventListener('click', () => { focus = r.i; render(); });
       return tr;
     }));
-    $('table-caption').textContent = (cur.date === null ? '例行賽全部結束' : cur.date + ' 開賽前') + '｜已完賽 ' + cur.played + ' 場、剩 ' + cur.remaining + ' 場。戰績為勝-敗-和。點球隊可加粗該隊曲線。';
+    $('table-caption').textContent = (cur.date === null ? '例行賽全部結束' : cur.date + ' 開賽前') + '｜已完賽 ' + cur.played + ' 場、剩 ' + cur.remaining + ' 場。戰績為勝-敗-和；依' + METRIC_LABEL[metric] + '機率排序，半透明的隊伍已確定無緣季後賽。點球隊可加粗該隊曲線。';
+    document.querySelectorAll('thead th[data-m]').forEach((th) => th.classList.toggle('active', th.dataset.m === metric));
+    $('chart-caption').textContent = metric === 'playoff'
+      ? '晉級季後賽機率＝模擬中成為三支晉級球隊之一的比例。每個時間點只用當天以前的逐場資料；未來場次的先發投手按各隊已發生的輪值循環。曲線是每週估計值之間的平滑連線，數值本身沒有做平滑。'
+      : '直接台灣大賽機率＝模擬中拿到直接晉級台灣大賽資格的比例。每個時間點只用當天以前的逐場資料；曲線是每週估計值之間的平滑連線，數值本身沒有做平滑。';
   }
 
   function renderStatic(opts, generatedAt) {
@@ -308,7 +343,6 @@
       $('headline').textContent = ranked[0].t + '季後賽機率 ' + pct(ranked[0].p) + '，目前全聯盟最高';
     }
     $('subhead').textContent = META.firstDate + ' 至 ' + META.lastDate + '，已完賽 ' + META.playedCount + ' 場；每 ' + opts.everyDays + ' 天重算一次，每次模擬 ' + opts.nSeasonSims.toLocaleString() + ' 個剩餘賽季。';
-    $('chart-caption').textContent = '季後賽機率＝模擬中成為三支晉級球隊之一的比例。每個時間點只用當天以前的逐場資料；未來場次的先發投手按各隊已發生的輪值循環。曲線是每週估計值之間的平滑連線，數值本身沒有做平滑。';
     const f = (v) => v.toFixed(4), demo = !useResult && !useSheet, hasPrev = opts.prevGames !== null && opts.prevGames !== undefined;
     $('bt-headline').textContent = (bt.pass ? '引擎逐場 Brier ' + f(bt.bs.engine) + '，低於兩條基準線' : '引擎逐場 Brier ' + f(bt.bs.engine) + '，沒有同時低於兩條基準線') + (demo ? '（示範資料，不算驗收）' : '');
     $('bt-sub').textContent = '樣本 ' + bt.n + ' 場，每場開打前預測主隊勝率；小樣本拉回 k = ' + opts.k + '，每場模擬 ' + opts.nSims.toLocaleString() + ' 次。' + (hasPrev ? '球員起始能力值取自前一季（' + opts.prevGames + ' 場）。' : '');
@@ -327,15 +361,24 @@
       : (demo ? '資料來源：引擎產生的虛構賽季（示範）。' : '資料來源：中華職棒大聯盟官網逐場成績看板，僅用於計算，不轉貼原始表格。') + '資料更新至 ' + META.lastDate + '。';
   }
 
+  document.querySelectorAll('.metric-toggle button').forEach((b) => b.addEventListener('click', () => {
+    if (!R || b.dataset.m === metric) return;
+    metric = b.dataset.m;
+    document.querySelectorAll('.metric-toggle button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    render();
+  }));
+
   async function main() {
     try {
       if (useResult) {
-        $('progress').classList.add('hidden');
+        $('bar-wrap').classList.add('hidden');
+        $('progress-text').classList.add('hidden');
         $('headline').textContent = '正在讀取計算結果…';
         $('subhead').textContent = '載入季後賽機率與回測結果。';
         const json = await loadResult();
         META = { firstDate: json.firstDate, lastDate: json.lastDate, playedCount: json.playedCount };
         R = { curve: json.curve, backtest: json.backtest };
+        $('progress').classList.add('hidden');
         $('content').classList.remove('hidden');
         renderStatic(json.opts, json.generatedAt);
         render();
@@ -345,7 +388,7 @@
       const raw = await loadData();
       const data = B.normalize(raw);
       const prev = raw.prev ? B.seasonSummary(B.normalize(raw.prev)) : null;
-      const opts = { k: useSheet ? CONFIG.k : CONFIG.kDemo, nSims: 2000, everyDays: 7, nGameSims: 800, nSeasonSims: 10000, prev, prevGames: prev ? prev.games : null };
+      const opts = { k: useSheet ? CONFIG.k : CONFIG.kDemo, nSims: 10000, everyDays: 7, nGameSims: 800, nSeasonSims: 10000, prev, prevGames: prev ? prev.games : null };
       // 同一份資料與設定算過就記在本機，重新整理不必再等
       const played = data.games.filter((g) => g.played);
       META = { firstDate: played[0].date, lastDate: played[played.length - 1].date, playedCount: played.length };
