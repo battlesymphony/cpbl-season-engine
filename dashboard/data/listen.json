@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-18T01:13:13.239Z",
+ "updatedAt": "2026-12-19T01:00:44.477Z",
  "podcast": {
   "title": "聽~棒賽的聲音！Voice of Baseball Game",
   "platforms": {
@@ -8,8 +8,13 @@
    "Spotify": "https://open.spotify.com/show/6OlucEH8uRVuiWH31VbuFR",
    "KKBOX": "https://kkbox.fm/0t0iRd"
   },
-  "updatedAt": "2026-12-18T01:13:13.239Z",
+  "updatedAt": "2026-12-19T01:00:44.477Z",
   "episodes": [
+   {
+    "title": "EP128 打破日本網內互打！中職首座冬盟冠軍點將錄：台鋼投打驚喜連發，順便幫聯盟出點子把冬盟做大！",
+    "link": "https://player.soundon.fm/p/d43ba3e2-38bb-40d2-a11b-44dc69dd3d02/episodes/5569aa90-5404-4f51-9f41-288b50fd6aa1",
+    "date": "2026-12-18"
+   },
    {
     "title": "EP127 2026 中職季後回顧（上）：台鋼留魔鷹是解藥還是毒藥？樂天竟養出夢幻土投先發海！",
     "link": "https://player.soundon.fm/p/d43ba3e2-38bb-40d2-a11b-44dc69dd3d02/episodes/16d7de92-d424-41de-805d-62f9635ba735",
@@ -29,11 +34,6 @@
     "title": "EP124 人物專訪｜三民高中莊志偉教練（下）：從職棒牛棚到十年中華隊情蒐！",
     "link": "https://player.soundon.fm/p/d43ba3e2-38bb-40d2-a11b-44dc69dd3d02/episodes/4d709c3b-205a-411e-aeae-789f25300fc1",
     "date": "2026-11-20"
-   },
-   {
-    "title": "EP123 人物專訪｜三民高中莊志偉教練（上）：與洪一中同房學配球、和任賢齊組團玩音樂，那些年我們一起追的棒球夢",
-    "link": "https://player.soundon.fm/p/d43ba3e2-38bb-40d2-a11b-44dc69dd3d02/episodes/9f58c1dc-4339-455d-aabe-6c9ea06e8bc6",
-    "date": "2026-11-13"
    }
   ]
  },
