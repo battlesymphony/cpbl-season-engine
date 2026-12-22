@@ -1,10 +1,10 @@
 /*
- * 五頁共用：導覽列、頁尾導流入口、資料更新時間、最新文章合併。
+ * 六頁共用：導覽列、頁尾導流入口、資料更新時間、最新文章合併。
  * 瀏覽器（<script>，掛在 globalThis.VBGSite，載入後自動畫導覽列與頁尾）與 Node（require，只用純函數）共用。
  *
  * 頁面用法：
  *   <nav id="sitenav"></nav> ……內容…… <footer class="site" id="sitefooter"></footer>
- *   <script src="shared/site.js?v=4"></script>
+ *   <script src="shared/site.js?v=5"></script>
  *   子資料夾頁面（例如 dashboard/columns/）在 <body> 加 data-base="../"，導覽列與頁尾連結會自動加上前綴。
  *   需要顯示資料更新時間的頁面呼叫 VBGSite.setUpdated('2026-12-01T03:00:00Z')。
  */
@@ -22,7 +22,8 @@
   'use strict';
 
   const PAGES = [
-    { file: 'index.html', label: '季後賽機率' },
+    { file: 'index.html', label: '首頁' },
+    { file: 'playoff.html', label: '季後賽機率' },
     { file: 'cheer.html', label: '啦啦隊影片排行' },
     { file: 'listen.html', label: 'Podcast' },
     { file: 'columns/index.html', label: '專欄' },

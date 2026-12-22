@@ -1,0 +1,44 @@
+/* 首頁：單欄置中，介紹 → 入口卡 → 四個區塊。色彩與字型沿用 vbg.css */
+main.home { max-width: 928px; }
+.home-intro { padding: var(--s3) 0 var(--s4); }
+.home-intro .lead { margin: var(--s1) 0 0; font-size: 17px; line-height: 28px; color: var(--ink-muted); }
+.entry-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); padding: var(--s2) 0; border-top: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); }
+.entry { display: block; padding: var(--s2); border: 1.5px solid var(--ink); border-radius: 12px; text-decoration: none; }
+.entry b { display: block; font: 700 18px/26px var(--sans); }
+.entry:hover, .card:hover { background: var(--surface-tint); }
+.home a:focus-visible { outline: 2px solid var(--stitch-red); outline-offset: 2px; }
+
+.home-sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2); }
+.home-sec-head h2 { margin: 0; }
+.home-sec > .sub { margin: var(--s1) 0 0; }
+.home-sec .more { font: 500 14px/22px var(--sans); white-space: nowrap; text-underline-offset: 3px; }
+
+.feature { display: grid; grid-template-columns: 5fr 6fr; margin-top: var(--s2); border: 1.5px solid var(--ink); border-radius: 12px; overflow: hidden; }
+.feature > :only-child { grid-column: 1 / -1; }
+.feature-pic { display: flex; align-items: center; justify-content: center; background: #ffffff; border-right: 1.5px solid var(--ink); min-width: 0; }
+.feature-pic img { display: block; width: 100%; height: auto; }
+.feature-pic.mark { background: var(--surface-tint); color: var(--ink); padding: var(--s4); }
+.feature-pic .vbg-mark { width: 200px; height: auto; }
+.feature-body { padding: var(--s3); min-width: 0; }
+.feature-body .caption { margin: 0 0 var(--s1); }
+.feature-body h3 { margin: 0 0 var(--s2); font: 700 22px/32px var(--sans); overflow-wrap: anywhere; }
+.feature-body h3 a { text-decoration: none; }
+.feature-body h3 a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.feature-body p:not(.caption) { margin: 0 0 var(--s2); font-size: 15px; line-height: 25px; color: var(--ink-muted); }
+.btn-row { display: flex; flex-wrap: wrap; gap: var(--s1); }
+
+.card-grid { list-style: none; margin: var(--s2) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
+.card { display: flex; flex-direction: column; height: 100%; padding: var(--s2); border: 1.5px solid var(--ink); border-radius: 12px; text-decoration: none; }
+.card-meta { display: flex; align-items: center; gap: var(--s1); }
+.rank { min-width: 28px; border-radius: 4px; background: var(--bat-peach); color: #111111; text-align: center; font: 700 16px/28px var(--display); }
+.card-title { margin: var(--s1) 0 var(--s2); font: 700 17px/26px var(--sans); overflow-wrap: anywhere; }
+.card-go { margin-top: auto; align-self: flex-end; font: 500 14px/22px var(--sans); }
+
+@media (max-width: 640px) {
+  .feature, .card-grid { grid-template-columns: 1fr; }
+  .feature-pic { border-right: 0; border-bottom: 1.5px solid var(--ink); }
+  .feature-pic.mark { padding: var(--s3); }
+  .feature-pic .vbg-mark { width: 140px; }
+  .feature-body, .card { padding: var(--s2); }
+  .feature-body h3 { font-size: 19px; line-height: 28px; }
+}

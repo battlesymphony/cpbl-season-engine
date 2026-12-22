@@ -76,7 +76,7 @@ test('文章頁｜文末區塊：Podcast 平台依設定順序、看這份數據
   const iA = end.indexOf('href="https://apple.example/p?a=1&amp;b=2"');
   assert.ok(iS > 0 && iA > iS, 'SoundOn 在 Apple Podcasts 之前，網址要轉義');
   assert.ok(end.includes('>SoundOn</a>') && end.includes('>Apple Podcasts</a>'));
-  assert.ok(/href="\.\.\/index\.html"[^>]*>看這份數據<\/a>/.test(end));
+  assert.ok(/href="\.\.\/playoff\.html"[^>]*>看這份數據<\/a>/.test(end));
   assert.ok(/href="https:\/\/www\.facebook\.com\/profile\.php\?id=1"[^>]*>到 FB 粉專討論<\/a>/.test(end));
 });
 
@@ -95,20 +95,20 @@ test('文章頁｜共用樣式、導覽列、頁尾與唯一的一支程式', ()
   assert.ok(h.includes('<nav id="sitenav"></nav>'));
   assert.ok(h.includes('<footer class="site" id="sitefooter"></footer>'));
   assert.equal(count(h, /<script/g), 1);
-  assert.ok(h.includes('<script src="../shared/site.js?v=4"></script>'));
+  assert.ok(h.includes('<script src="../shared/site.js?v=5"></script>'));
   assert.ok(h.includes('<meta name="viewport" content="width=device-width, initial-scale=1">'));
 });
 
 // ---------- 專欄列表 ----------
 
-test('列表｜文章依傳入順序列出，連到各自的頁面，文字轉義', () => {
+test('列表｜最新一篇在上方附摘要，較早的在過往文章，連到各自的頁面，文字轉義', () => {
   const h = renderIndex([A, B], CTX);
   const iA = h.indexOf('href="2026-12-10-abs.html"');
   const iB = h.indexOf('href="2026-12-01-old.html"');
   assert.ok(iA > 0 && iB > iA);
   assert.ok(h.includes('好球帶的&lt;距離&gt; &amp; &quot;誤差&quot;'));
   assert.ok(h.includes('摘要 &lt;b&gt;粗&lt;/b&gt; &amp; 更多'));
-  assert.ok(h.includes('2026-12-01') && h.includes('舊摘要'));
+  assert.ok(iB > h.indexOf('id="past"') && h.includes('2026-12-01'));
   assert.ok(!h.includes('第一篇即將上線'));
 });
 
@@ -128,7 +128,7 @@ test('列表｜頁面標題、分享預覽、訂閱區塊、共用樣式與程�
   assert.ok(h.includes('id="subscribe"'));
   assert.ok(h.includes('<body data-base="../">'));
   assert.equal(count(h, /<script/g), 1);
-  assert.ok(h.includes('<script src="../shared/site.js?v=4"></script>'));
+  assert.ok(h.includes('<script src="../shared/site.js?v=5"></script>'));
 });
 
 // ---------- feed.xml ----------
@@ -252,4 +252,15 @@ test('專欄列表｜本站文章同步刊在運動視界時附標誌連結，�
 test('過往文章｜沒有傳入時不輸出這個區塊', () => {
   assert.ok(!renderIndex([A], CTX).includes('id="past"'));
   assert.ok(!renderIndex([A], CTX, []).includes('id="past"'));
+});
+
+test('專欄列表｜上方只放最新一篇，較早的本站文章收進過往文章並連到站內全文', () => {
+  const older = Object.assign({}, A, { slug: '2024-03-01-older', date: '2024-03-01', title: '較早的本站文章' });
+  const cfg = validatePast({ columns: [{ date: older.date, title: older.title, venue: '運動視界', url: 'https://www.sportsv.net/articles/7' }] });
+  const [top, past] = renderIndex([A, older], CTX, cfg).split('id="past"');
+  assert.ok(top.includes(A.slug + '.html') && !top.includes('2024-03-01-older'));
+  assert.ok(past.includes('<a href="2024-03-01-older.html">較早的本站文章</a>'));
+  assert.equal((past.match(/較早的本站文章/g) || []).length, 1, '不重複列');
+  assert.ok(past.includes('class="venue-logo sportsv" href="https://www.sportsv.net/articles/7"'));
+  assert.ok(past.includes('共 1 篇'));
 });

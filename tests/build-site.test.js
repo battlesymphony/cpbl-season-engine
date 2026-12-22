@@ -42,7 +42,7 @@ ${body}
 
 test('網站｜三頁與共用檔、頁面需要的程式都在', () => {
   const { files } = freshBuild();
-  for (const f of ['index.html', '.nojekyll', 'dashboard/index.html', 'dashboard/cheer.html', 'dashboard/listen.html',
+  for (const f of ['index.html', '.nojekyll', 'dashboard/index.html', 'dashboard/playoff.html', 'dashboard/shared/home.css', 'dashboard/cheer.html', 'dashboard/listen.html',
     'dashboard/shared/vbg.css', 'dashboard/shared/site.js', 'dashboard/data/cheer.json', 'dashboard/data/listen.json',
     'dashboard/data/config.js', 'dashboard/data/demo.js', 'dashboard/data/playoff.json', 'content/cheer.js', 'engine/engine.js', 'engine/backtest.js',
     'dashboard/shared/column.css', 'dashboard/columns/index.html', 'dashboard/data/columns.json', 'feed.xml']) {
@@ -167,20 +167,19 @@ test('隱私｜網站任何檔案都不能出現 Google 文件連結（草稿是
   }
 });
 
-test('快取｜三個既有頁面都載入新版共用檔（vbg.css 與 site.js 都是 ?v=4）', () => {
+test('快取｜三個既有頁面都載入新版共用檔（vbg.css 與 site.js 版本一致）', () => {
   const { out } = freshBuild();
-  for (const f of ['dashboard/index.html', 'dashboard/cheer.html', 'dashboard/listen.html']) {
+  for (const f of ['dashboard/playoff.html', 'dashboard/cheer.html', 'dashboard/listen.html']) {
     const html = fs.readFileSync(path.join(out, f), 'utf8');
     assert.ok(html.includes('shared/vbg.css?v=4'), f + ' 的 vbg.css 版本');
-    assert.ok(html.includes('shared/site.js?v=4'), f + ' 的 site.js 版本');
+    assert.ok(html.includes('shared/site.js?v=5'), f + ' 的 site.js 版本');
   }
 });
 
-test('首頁｜Brier 說明改成註腳、有晉級季後賽／直接台灣大賽切換鈕、每場模擬 10,000 次', () => {
+test('季後賽頁｜沒有 Brier 回測區塊、有晉級季後賽／直接台灣大賽切換鈕、每場模擬 10,000 次', () => {
   const { out } = freshBuild();
-  const html = fs.readFileSync(path.join(out, 'dashboard/index.html'), 'utf8');
-  assert.ok(!html.includes('均方差'), '拿掉術語說明');
-  assert.ok(html.includes('class="footnote"'));
+  const html = fs.readFileSync(path.join(out, 'dashboard/playoff.html'), 'utf8');
+  assert.ok(!/Brier|基準線|bs-engine/.test(html), '回測區塊已移除');
   assert.ok(html.includes('data-m="playoff"') && html.includes('data-m="direct"'));
   assert.ok(html.includes('class="vbg-loader"'));
   const playoff = JSON.parse(fs.readFileSync(path.join(out, 'dashboard/data/playoff.json'), 'utf8'));

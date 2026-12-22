@@ -1,0 +1,26 @@
+{
+  "_說明": "首頁「近一年最多人聽／最多人瀏覽」的名單，依名次由高到低。只放排名，不放實際數字。建置時自動略過超過一年的項目。更新方式：看 SoundOn 後台「單集分析」依總下載（不重複）排序、運動視界作者頁「經營簡報」的 Top 10 熱門文章（只挑近一年發布的），改這裡並更新 asOf。",
+  "episodes": {
+    "asOf": "2026-12-22",
+    "source": "SoundOn 不重複下載數",
+    "items": [
+      { "date": "2026-02-27", "title": "EP86 中華隊2026年經典賽賽前討論", "url": "https://player.soundon.fm/p/d43ba3e2-38bb-40d2-a11b-44dc69dd3d02/episodes/ffbb34c4-7e58-471a-98a4-e0252af85420" },
+      { "date": "2026-03-13", "title": "EP88 中華隊經典賽賽後討論", "url": "https://player.soundon.fm/p/d43ba3e2-38bb-40d2-a11b-44dc69dd3d02/episodes/900462b7-a1f0-47f9-aaa0-fb9fcfff1ada" },
+      { "date": "2026-03-06", "title": "EP87 味全富邦2026前瞻", "url": "https://player.soundon.fm/p/d43ba3e2-38bb-40d2-a11b-44dc69dd3d02/episodes/2cec2950-8c51-4395-9d9a-61ec32ec190f" },
+      { "date": "2026-03-20", "title": "EP89 樂天中信2026前瞻", "url": "https://player.soundon.fm/p/d43ba3e2-38bb-40d2-a11b-44dc69dd3d02/episodes/ce486e73-97d9-45ca-b26f-254ae6818bf5" },
+      { "date": "2025-12-26", "title": "EP78 中職36年年末總結Part3-味全與樂天", "url": "https://player.soundon.fm/p/d43ba3e2-38bb-40d2-a11b-44dc69dd3d02/episodes/dba41d49-048e-4226-af3d-d45cf9774f4e" },
+      { "date": "2026-01-02", "title": "EP79 2025年十大事件", "url": "https://player.soundon.fm/p/d43ba3e2-38bb-40d2-a11b-44dc69dd3d02/episodes/e57bc333-04eb-4547-a345-7ebf1d669977" },
+      { "date": "2026-02-06", "title": "EP84 訪談篇No.2 城牆內的鯨嘆句 - 專欄作家陳志強專訪上集", "url": "https://player.soundon.fm/p/d43ba3e2-38bb-40d2-a11b-44dc69dd3d02/episodes/3b3cdf74-2a0c-42e3-b3f4-e9c5583ddf56" },
+      { "date": "2026-01-23", "title": "EP82 2026年台灣棒球名人堂", "url": "https://player.soundon.fm/p/d43ba3e2-38bb-40d2-a11b-44dc69dd3d02/episodes/c9823f6f-e48a-45df-b5b7-de2981e7628f" }
+    ]
+  },
+  "articles": {
+    "asOf": "2026-12-22",
+    "source": "運動視界作者頁「Top 10 熱門文章」的順序",
+    "items": [
+      { "date": "2026-04-05", "title": "下一屆WBC中華隊將面臨的幸福時刻與殘酷考驗", "url": "https://www.sportsv.net/articles/125822" },
+      { "date": "2026-05-07", "title": "大外援時代降臨：中職韓籍啦啦隊真的飽和了嗎？", "url": "https://www.sportsv.net/articles/126866" },
+      { "date": "2026-10-30", "title": "中信兄弟積極爭取陳重羽是一箭多雕的好操作", "url": "https://www.sportsv.net/articles/129277" }
+    ]
+  }
+}

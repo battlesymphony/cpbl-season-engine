@@ -9,6 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { loadColumns } = require('./column.js');
 const { renderArticle, renderIndex, renderFeed, columnsIndexJson, validatePast } = require('./column-pages.js');
+const { validatePopular, renderHome } = require('./home-page.js');
 const { validateGames, renderGames } = require('./games-page.js');
 
 const ROOT = path.join(__dirname, '..');
@@ -22,10 +23,10 @@ const ROOT_INDEX_HTML = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="refresh" content="0; url=dashboard/index.html">
-<title>中職生態系｜賽季引擎</title>
+<title>VBG｜中職生態系</title>
 </head>
 <body>
-<p>正在前往儀表板…若未自動跳轉，請點擊<a href="dashboard/index.html">中職生態系儀表板</a>。</p>
+<p>正在前往首頁…若未自動跳轉，請點擊<a href="dashboard/index.html">VBG 首頁</a>。</p>
 </body>
 </html>
 `;
@@ -59,6 +60,13 @@ function build(outDir = DEFAULT_OUT, opts = {}) {
   const columnIndexHtml = renderIndex(cols, ctx, past);
   const feedXml = renderFeed(cols, ctx);
   const columnsJsonText = JSON.stringify(columnsIndexJson(cols), null, 1);
+
+  const popular = validatePopular(JSON.parse(fs.readFileSync(path.join(ROOT, 'config/popular.json'), 'utf8')));
+  const listen = JSON.parse(fs.readFileSync(path.join(ROOT, 'dashboard/data/listen.json'), 'utf8'));
+  const homeHtml = renderHome({
+    siteUrl: ctx.siteUrl, cols, past, popular, platforms: ctx.platforms,
+    episodes: (listen.podcast && listen.podcast.episodes) || [], now: opts.now !== undefined ? opts.now : Date.now(),
+  });
 
   const imageSet = new Set();
   for (const col of cols) {
@@ -128,7 +136,8 @@ function build(outDir = DEFAULT_OUT, opts = {}) {
   writeFile(path.join(outDir, 'dashboard/data/columns.json'), columnsJsonText);
   writeFile(path.join(outDir, 'feed.xml'), feedXml);
 
-  // 5. 遊戲專區
+  // 5. 首頁與遊戲專區
+  writeFile(path.join(outDir, 'dashboard/index.html'), homeHtml);
   writeFile(path.join(outDir, 'dashboard/games.html'), gamesHtml);
 
   return count;

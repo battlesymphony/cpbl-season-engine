@@ -48,15 +48,6 @@
   tbody tr.on td:first-child { font-weight: 700; box-shadow: none; text-decoration: underline; text-decoration-color: var(--team, var(--ink)); text-decoration-thickness: 3px; text-underline-offset: 4px; }
   .swatch { display: inline-block; vertical-align: middle; margin-right: 6px; width: 20px; height: auto; }
 
-  .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); margin-top: var(--s3); }
-  @media (max-width: 720px) { .tiles { grid-template-columns: 1fr; } }
-  .tile { border: 1.5px solid var(--ink); border-radius: 12px; padding: var(--s3); background: var(--surface); }
-  .tile.main { background: var(--bat-peach); color: #111111; }
-  .tile.main .caption { color: #111111; }
-  .tile .label { font: 500 12px/16px var(--mono); margin: 0 0 var(--s1); }
-  .stat { font: 600 56px/56px var(--display); font-variant-numeric: tabular-nums; margin: 0 0 var(--s1); }
-  .footnote { margin: var(--s3) 0 0; padding-top: var(--s2); border-top: 1px solid var(--hairline); color: var(--ink-muted); font-size: 13px; line-height: 22px; }
-  .footnote p { margin: 0 0 var(--s1); }
   /* 晉級季後賽／直接台灣大賽 切換鈕：圖與表一起切 */
   .metric-toggle { display: inline-flex; border: 1.5px solid var(--ink); border-radius: 4px; overflow: hidden; margin-top: var(--s3); }
   .metric-toggle button { font: 500 14px/22px var(--sans); padding: 4px var(--s2); border: 0; background: var(--surface); color: var(--ink); cursor: pointer; }
@@ -107,20 +98,6 @@
       </div>
     </section>
 
-    <section>
-      <h2 id="bt-headline"></h2>
-      <p class="sub" id="bt-sub"></p>
-      <div class="tiles">
-        <div class="tile main"><p class="label">賽季引擎</p><p class="stat" id="bs-engine"></p><p class="caption" id="bs-engine-note"></p></div>
-        <div class="tile"><p class="label">基準線 A｜主場固定勝率</p><p class="stat" id="bs-a"></p><p class="caption" id="bs-a-note"></p></div>
-        <div class="tile"><p class="label">基準線 B｜目前戰績 log5</p><p class="stat" id="bs-b"></p><p class="caption" id="bs-b-note"></p></div>
-      </div>
-      <div class="footnote">
-        <p>＊Brier 分數怎麼看：每場比賽開打前，先說「主隊有幾成機會贏」，比完再對答案，猜得越接近、扣分越少，所以<b>分數越低越準</b>。如果每場都只說「一半一半」，大約會拿到 0.25。</p>
-        <p>＊另外兩張卡是拿來比較的簡單猜法：A 是「主場球隊固定有某個勝率」，B 是「照兩隊目前的戰績來猜」。賽季引擎要比這兩種都準，才算通過。</p>
-        <p>＊一季只有幾百場比賽，分數只差 0.005 以內時，可能只是運氣好壞，不能說誰比較準。</p>
-      </div>
-    </section>
   </div>
 
   <footer class="site" id="sitefooter">
@@ -128,7 +105,7 @@
   </footer>
 </main>
 
-<script src="shared/site.js?v=4"></script>
+<script src="shared/site.js?v=5"></script>
 <script src="../engine/engine.js?v=4"></script>
 <script src="../engine/backtest.js?v=4"></script>
 <script src="data/config.js?v=4"></script>
@@ -188,7 +165,7 @@
     return n;
   };
 
-  const FILE_PROTOCOL_MSG = '這個頁面要透過網頁伺服器開啟才讀得到資料。請在專案資料夾執行 python -m http.server 8765，再用瀏覽器開 http://localhost:8765/dashboard/index.html。';
+  const FILE_PROTOCOL_MSG = '這個頁面要透過網頁伺服器開啟才讀得到資料。請在專案資料夾執行 python -m http.server 8765，再用瀏覽器開 http://localhost:8765/dashboard/playoff.html。';
   const useResult = !!CONFIG.resultJson;
   const src = CONFIG.sheetCsv || {};
   const useSheet = !useResult && !!(src.games && src.batting && src.pitching);
@@ -205,8 +182,8 @@
     if (!json.curve || !Array.isArray(json.curve.teams) || json.curve.teams.length === 0 || !Array.isArray(json.curve.points) || json.curve.points.length === 0) {
       throw new Error('計算結果缺少有效的季後賽機率資料。');
     }
-    if (!json.backtest || !json.backtest.bs || !json.opts) {
-      throw new Error('計算結果缺少回測或設定欄位。');
+    if (!json.opts) {
+      throw new Error('計算結果缺少設定欄位。');
     }
     return json;
   }
@@ -334,7 +311,7 @@
   }
 
   function renderStatic(opts, generatedAt) {
-    const pts = R.curve.points, teams = R.curve.teams, last = pts[pts.length - 1], bt = R.backtest;
+    const pts = R.curve.points, teams = R.curve.teams, last = pts[pts.length - 1];
     const ranked = teams.map((t, i) => ({ t, i, p: last.teams[i].playoff })).sort((a, b) => b.p - a.p);
     focus = ranked[0].i;
     if (last.remaining === 0) {
@@ -343,19 +320,7 @@
       $('headline').textContent = ranked[0].t + '季後賽機率 ' + pct(ranked[0].p) + '，目前全聯盟最高';
     }
     $('subhead').textContent = META.firstDate + ' 至 ' + META.lastDate + '，已完賽 ' + META.playedCount + ' 場；每 ' + opts.everyDays + ' 天重算一次，每次模擬 ' + opts.nSeasonSims.toLocaleString() + ' 個剩餘賽季。';
-    const f = (v) => v.toFixed(4), demo = !useResult && !useSheet, hasPrev = opts.prevGames !== null && opts.prevGames !== undefined;
-    $('bt-headline').textContent = (bt.pass ? '引擎逐場 Brier ' + f(bt.bs.engine) + '，低於兩條基準線' : '引擎逐場 Brier ' + f(bt.bs.engine) + '，沒有同時低於兩條基準線') + (demo ? '（示範資料，不算驗收）' : '');
-    $('bt-sub').textContent = '樣本 ' + bt.n + ' 場，每場開打前預測主隊勝率；小樣本拉回 k = ' + opts.k + '，每場模擬 ' + opts.nSims.toLocaleString() + ' 次。' + (hasPrev ? '球員起始能力值取自前一季（' + opts.prevGames + ' 場）。' : '');
-    $('bs-engine').textContent = f(bt.bs.engine);
-    $('bs-a').textContent = f(bt.bs.A);
-    $('bs-b').textContent = f(bt.bs.B);
-    const tag = document.createElement('span');
-    tag.className = 'tag' + (bt.pass ? '' : ' fail');
-    tag.textContent = bt.pass ? '通過' : '未通過';
-    $('bs-engine-note').replaceChildren(document.createTextNode('打席級模擬，不加主場優勢' + (hasPrev ? '，帶入前一季' : '')), tag);
-    const gap = (v) => (v - bt.bs.engine >= 0 ? '比引擎高 ' : '比引擎低 ') + f(Math.abs(v - bt.bs.engine));
-    $('bs-a-note').textContent = gap(bt.bs.A);
-    $('bs-b-note').textContent = gap(bt.bs.B);
+    const demo = !useResult && !useSheet;
     $('source').textContent = useResult
       ? '資料來源：中華職棒大聯盟官網逐場成績看板，僅用於計算；網站只公開計算結果，不轉貼原始表格。計算於 ' + taipeiDate(generatedAt) + '，資料更新至 ' + META.lastDate + '。'
       : (demo ? '資料來源：引擎產生的虛構賽季（示範）。' : '資料來源：中華職棒大聯盟官網逐場成績看板，僅用於計算，不轉貼原始表格。') + '資料更新至 ' + META.lastDate + '。';
@@ -374,10 +339,10 @@
         $('bar-wrap').classList.add('hidden');
         $('progress-text').classList.add('hidden');
         $('headline').textContent = '正在讀取計算結果…';
-        $('subhead').textContent = '載入季後賽機率與回測結果。';
+        $('subhead').textContent = '載入季後賽機率。';
         const json = await loadResult();
         META = { firstDate: json.firstDate, lastDate: json.lastDate, playedCount: json.playedCount };
-        R = { curve: json.curve, backtest: json.backtest };
+        R = { curve: json.curve };
         $('progress').classList.add('hidden');
         $('content').classList.remove('hidden');
         renderStatic(json.opts, json.generatedAt);

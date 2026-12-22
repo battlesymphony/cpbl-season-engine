@@ -13,7 +13,8 @@
 | `tools/run-backtest.js` | 回測指令：挑 k、出報告、產生儀表板設定 |
 | `tools/synthetic.js` | 虛構的合成賽季（測試與示範用） |
 | `apps-script/Code.gs` | 資料管線：官網逐場看板 → Google Sheet、每日更新、對帳 |
-| `dashboard/index.html` | 儀表板第一頁：各隊季後賽機率曲線＋回測結果 |
+| `tools/home-page.js`、`config/popular.json` | 首頁（建置時產生）與近一年熱門名單 |
+| `dashboard/playoff.html` | 季後賽機率：各隊季後賽機率曲線 |
 
 ## 指令
 
@@ -31,7 +32,7 @@ npm run backtest
 
 `npm run backtest` 讀 `data/games.csv`、`data/batting.csv`、`data/pitching.csv`（Google Sheet 三個分頁各匯出一份）。
 
-儀表板用任何靜態伺服器開 `dashboard/index.html`（例如在本資料夾執行 `python -m http.server 8765`，再開 `http://localhost:8765/dashboard/`）。
+儀表板用任何靜態伺服器開 `dashboard/playoff.html`（例如在本資料夾執行 `python -m http.server 8765`，再開 `http://localhost:8765/dashboard/`）。
 
 ## 資料格式（Google Sheet 三個分頁）
 

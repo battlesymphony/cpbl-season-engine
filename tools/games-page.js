@@ -93,7 +93,7 @@ function renderGames(games) {
     '</div>',
     '</main>',
     '<footer class="site" id="sitefooter"></footer>',
-    '<script src="shared/site.js?v=4"></script>',
+    '<script src="shared/site.js?v=5"></script>',
     '</body>',
     '</html>',
     '',

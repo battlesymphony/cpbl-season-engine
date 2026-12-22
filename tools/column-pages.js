@@ -123,7 +123,7 @@ function renderPast(past, logoBase = '../shared/logos/') {
     '<h2 id="past-title">過往文章</h2>',
     '<button type="button" class="btn" id="past-expand" aria-expanded="false" aria-controls="past-scroll">全部展開</button>',
     '</div>',
-    `<p class="caption">${escHtml(earliestYear)} 至 ${escHtml(latestYear)} 年發表在運動視界等平台的舊文，共 ${past.length} 篇；點標題或標誌可以讀原文。</p>`,
+    `<p class="caption">${escHtml(earliestYear)} 至 ${escHtml(latestYear)} 年的文章，共 ${past.length} 篇；點標題或標誌可以讀原文。</p>`,
     '<div class="past-scroll" id="past-scroll">',
   ];
   years.forEach((year, idx) => {
@@ -132,8 +132,9 @@ function renderPast(past, logoBase = '../shared/logos/') {
     lines.push(`<summary><span class="past-year-label">${escHtml(year)}</span> <span class="caption">${rows.length} 篇</span></summary>`);
     lines.push('<ul class="past-list">');
     for (const row of rows) {
-      const titleHtml = row.url
-        ? `<a href="${escHtml(row.url)}">${escHtml(row.title)}</a>`
+      const link = row.page || row.url;
+      const titleHtml = link
+        ? `<a href="${escHtml(link)}">${escHtml(row.title)}</a>`
         : `<span>${escHtml(row.title)}</span>`;
       lines.push(`<li><span class="caption">${escHtml(row.date)}</span> ${titleHtml} ${venueLogo(row.venue, row.url, logoBase)}</li>`);
     }
@@ -216,12 +217,12 @@ function renderArticle(col, ctx) {
     '<section class="article-end" aria-label="延伸閱聽">',
     '<h2>聽我們聊這題</h2>',
     `<div class="btn-row">${platformButtons}</div>`,
-    `<div class="btn-row"><a class="btn" href="../index.html">看這份數據</a> <a class="btn" href="${escHtml(ctx.facebook)}">到 FB 粉專討論</a></div>`,
+    `<div class="btn-row"><a class="btn" href="../playoff.html">看這份數據</a> <a class="btn" href="${escHtml(ctx.facebook)}">到 FB 粉專討論</a></div>`,
     '</section>',
     renderSubscribe(ctx, rssUrl),
     '</main>',
     '<footer class="site" id="sitefooter"></footer>',
-    '<script src="../shared/site.js?v=4"></script>',
+    '<script src="../shared/site.js?v=5"></script>',
     '</body>',
     '</html>',
     '',
@@ -241,8 +242,8 @@ function renderIndex(cols, ctx, past = []) {
   if (cols.length === 0) {
     contentHtml = '<p class="status-box">第一篇即將上線，先用 RSS 訂閱吧。</p>';
   } else {
-    // 從最新排起（loadColumns 已依日期新到舊）；同步刊在運動視界的文章附上運動視界標誌連結
-    const items = cols.map((col) => {
+    // 上方只放最新一篇（loadColumns 已依日期新到舊），其餘收進過往文章；同步刊在運動視界的附標誌連結
+    const items = cols.slice(0, 1).map((col) => {
       const mirror = findMirror(col, past);
       const logo = mirror ? ' ' + venueLogo(mirror.venue, mirror.url, '../shared/logos/') : '';
       return `<li><a href="${escHtml(col.slug)}.html">${escHtml(col.title)}</a><span class="caption">${escHtml(col.date)}${logo}</span><p>${escHtml(col.summary)}</p></li>`;
@@ -250,7 +251,14 @@ function renderIndex(cols, ctx, past = []) {
     contentHtml = ['<ul class="column-list">', ...items, '</ul>'].join('\n');
   }
 
-  const pastHtml = renderPast(past.filter((row) => !cols.some((col) => findMirror(col, [row]))));
+  // 較早的本站文章併入過往文章：標題連到站內全文，標誌連到運動視界；同一篇不重複列
+  const older = cols.slice(1).map((col) => {
+    const mirror = findMirror(col, past);
+    return { date: col.date, title: col.title, venue: mirror ? mirror.venue : '', url: mirror ? mirror.url : '', page: col.slug + '.html' };
+  });
+  const rows = older.concat(past.filter((row) => !cols.some((col) => findMirror(col, [row]))));
+  rows.sort((a, b) => (a.date === b.date ? 0 : a.date > b.date ? -1 : 1));
+  const pastHtml = renderPast(rows);
   const lines = [
     '<!doctype html>',
     '<html lang="zh-Hant">',
@@ -284,7 +292,7 @@ function renderIndex(cols, ctx, past = []) {
   lines.push(
     '</main>',
     '<footer class="site" id="sitefooter"></footer>',
-    '<script src="../shared/site.js?v=4"></script>',
+    '<script src="../shared/site.js?v=5"></script>',
     '</body>',
     '</html>',
     ''
@@ -346,4 +354,4 @@ function columnsIndexJson(cols) {
 }
 
 module.exports = {
-  venueLogo, renderArticle, renderIndex, renderFeed, columnsIndexJson, articleUrl, rfc822, validatePast };
+  escHtml, findMirror, venueLogo, renderArticle, renderIndex, renderFeed, columnsIndexJson, articleUrl, rfc822, validatePast };

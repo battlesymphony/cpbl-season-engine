@@ -17,9 +17,9 @@ for (const [name, iso, stale, text] of FRESH_TABLE) {
   test('更新時間｜' + name, () => assert.deepEqual(S.freshness(iso, NOW), { text, stale }));
 }
 
-test('導覽列｜五個分頁，順序與名稱固定（專欄規格書 W06、W15）', () => {
+test('導覽列｜六個分頁，順序與名稱固定（專欄規格書 W06、W15）', () => {
   assert.deepEqual(S.PAGES.map((p) => [p.file, p.label]), [
-    ['index.html', '季後賽機率'], ['cheer.html', '啦啦隊影片排行'], ['listen.html', 'Podcast'],
+    ['index.html', '首頁'], ['playoff.html', '季後賽機率'], ['cheer.html', '啦啦隊影片排行'], ['listen.html', 'Podcast'],
     ['columns/index.html', '專欄'], ['games.html', '遊戲']]);
 });
 
@@ -38,14 +38,15 @@ test('導覽列｜專欄資料夾裡的列表與每篇文章都標示「專欄�
 
 test('導覽列｜連結加上頁面的 data-base 前綴，並標示目前分頁', () => {
   assert.deepEqual(S.navItems('../', '/repo/dashboard/columns/2026-12-10-abs.html'), [
-    { href: '../index.html', label: '季後賽機率', current: false },
+    { href: '../index.html', label: '首頁', current: false },
+    { href: '../playoff.html', label: '季後賽機率', current: false },
     { href: '../cheer.html', label: '啦啦隊影片排行', current: false },
     { href: '../listen.html', label: 'Podcast', current: false },
     { href: '../columns/index.html', label: '專欄', current: true },
     { href: '../games.html', label: '遊戲', current: false },
   ]);
   assert.deepEqual(S.navItems('', '/repo/dashboard/cheer.html').map((n) => [n.href, n.current]), [
-    ['index.html', false], ['cheer.html', true], ['listen.html', false], ['columns/index.html', false], ['games.html', false]]);
+    ['index.html', false], ['playoff.html', false], ['cheer.html', true], ['listen.html', false], ['columns/index.html', false], ['games.html', false]]);
 });
 
 test('導流入口｜頁尾導到 Podcast 與本站專欄，連結同樣加上 data-base 前綴', () => {
