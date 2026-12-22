@@ -435,7 +435,37 @@
     return diffs;
   }
 
+  /**
+   * 已經確定的季冠軍：[{ half, team, date }]，date 是封王當天。
+   * 封王＝剩下的比賽全輸，勝率仍高於其他各隊全贏；和局不計入勝率。
+   * 該半季賽程不完整時不判定，避免把還沒排進資料的比賽當成打完。
+   * 打完仍同勝率要靠加賽決定，資料看不出結果，也不判定。
+   */
+  function halfChampions(data, cfg) {
+    const out = [];
+    cfg.halves.forEach((h) => {
+      const games = data.games.filter((g) => g.sno >= h.fromSno && g.sno <= h.toSno);
+      if (new Set(games.map((g) => g.sno)).size !== h.toSno - h.fromSno + 1) return;
+      const st = new Map();
+      const of = (t) => { if (!st.has(t)) st.set(t, { w: 0, l: 0, left: 0 }); return st.get(t); };
+      games.forEach((g) => { of(g.home).left++; of(g.away).left++; });
+      const played = games.filter((g) => g.played).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.sno - b.sno));
+      const rate = (w, l) => (w + l ? w / (w + l) : 0);
+      for (let i = 0; i < played.length; i++) {
+        const g = played[i], H = of(g.home), A = of(g.away);
+        H.left--; A.left--;
+        if (g.hs > g.as) { H.w++; A.l++; } else if (g.hs < g.as) { A.w++; H.l++; }
+        if (i + 1 < played.length && played[i + 1].date === g.date) continue; // 同一天的比賽一起看
+        const teams = Array.from(st.entries());
+        const champ = teams.find(([t, r]) => teams.every(([u, o]) => u === t || rate(r.w, r.l + r.left) > rate(o.w + o.left, o.l) + 1e-12));
+        if (champ) { out.push({ half: h.name, team: champ[0], date: g.date }); return; }
+      }
+    });
+    return out;
+  }
+
   return {
+    halfChampions,
     DEFAULTS, BAT_FIELDS, PIT_FIELDS,
     parseCsv, fromTable, normalize, announcedLineup,
     createState, addGame, buildState, seasonSummary, projection,

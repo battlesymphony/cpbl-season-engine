@@ -34,6 +34,11 @@
   .endlabel { font: 500 12px/16px var(--sans); fill: var(--ink-muted); cursor: pointer; }
   .endlabel.on { fill: var(--ink); font-weight: 700; }
   .cursor { stroke: var(--ink); stroke-width: 1; }
+  /* 季冠軍：線尾隊名後、表格隊名下，以及曲線上封王的時間點 */
+  .endlabel .champ { font: 700 11px/16px var(--sans); fill: var(--ink); }
+  .champ-mark circle { fill: var(--surface); stroke-width: 2.5; }
+  .champ-mark text { font: 700 11px/1 var(--sans); fill: var(--ink); }
+  .champ-tag { display: inline-block; margin: 2px 0 0 26px; padding: 0 6px; border-radius: 4px; background: var(--bat-peach); color: #111111; font: 700 11px/18px var(--sans); }
   .dot { fill: var(--surface); stroke-width: 2; }
   .dot.on { stroke-width: 3; }
 
@@ -106,8 +111,8 @@
 </main>
 
 <script src="shared/site.js?v=6"></script>
-<script src="../engine/engine.js?v=4"></script>
-<script src="../engine/backtest.js?v=4"></script>
+<script src="../engine/engine.js?v=5"></script>
+<script src="../engine/backtest.js?v=5"></script>
 <script src="data/config.js?v=4"></script>
 <script src="data/demo.js"></script>
 <script>
@@ -223,6 +228,12 @@
     });
   }
 
+  /** 某隊到 asOf 為止（含）拿下的季冠軍，例如「上半季冠軍」「上、下半季冠軍」；asOf 為 null 代表看全季。 */
+  function champText(team, asOf) {
+    const won = R.champions.filter((c) => c.team === team && (asOf === null || c.date < asOf)).map((c) => c.half);
+    return won.length ? won.map((h) => h.replace('半季', '')).join('、') + '半季冠軍' : '';
+  }
+
   let R = null, META = null, focus = 0, hoverIdx = null;
 
   function render() {
@@ -231,7 +242,11 @@
     const endDate = META.lastDate;
     const xDate = (p) => Date.parse((p.date === null ? endDate : p.date) + 'T00:00:00Z') + (p.date === null ? 864e5 : 0);
     const t0 = xDate(pts[0]), t1 = xDate(last);
-    const W = 720, H = 400, m = { l: 44, r: 96, t: 12, b: 28 };
+    // 有季冠軍時右側留寬一點，隊名後面才放得下
+    const textW = (s, cjk, latin) => Array.from(s).reduce((n, ch) => n + (ch.charCodeAt(0) > 255 ? cjk : latin), 0);
+    const gap = R.champions.some((c) => !pts.some((q) => q.date !== null && q.date > c.date)) ? 16 : 8; // 線尾有圓圈標記時，隊名往右讓開
+    const right = Math.max(88 + gap, ...teams.map((t) => { const c = champText(t, null); return c ? gap + textW(t, 12, 8) + 6 + textW(c, 11, 7) + 4 : 0; }));
+    const W = 720, H = 400, m = { l: 44, r: right, t: 12, b: 28 };
     const x = (p) => m.l + (W - m.l - m.r) * (t1 > t0 ? (xDate(p) - t0) / (t1 - t0) : 0);
     const y = (v) => m.t + (H - m.t - m.b) * (1 - v);
     const val = (p, i) => p.teams[i][metric];
@@ -266,9 +281,21 @@
     const bottom = H - m.b + 4;
     for (let j = labels.length - 1; j >= 0; j--) labels[j].y = Math.min(labels[j].y, j === labels.length - 1 ? bottom : labels[j + 1].y - 15);
     labels.forEach((l) => {
-      const n = el('text', { class: 'endlabel' + (l.i === focus ? ' on' : ''), x: W - m.r + 8, y: l.y + 4, style: 'fill:' + textColorOf(l.t, l.i) }, l.t);
+      const n = el('text', { class: 'endlabel' + (l.i === focus ? ' on' : ''), x: W - m.r + gap, y: l.y + 4, style: 'fill:' + textColorOf(l.t, l.i) }, l.t);
+      const champ = champText(l.t, null);
+      if (champ) n.appendChild(el('tspan', { class: 'champ', dx: 6 }, champ));
       n.addEventListener('click', () => { focus = l.i; render(); });
       svg.appendChild(n);
+    });
+    // 封王後的第一個時間點，在該隊曲線上標「上」「下」
+    R.champions.forEach((c) => {
+      const i = teams.indexOf(c.team), p = pts.find((q) => q.date === null || q.date > c.date);
+      if (i < 0 || !p) return;
+      const g = el('g', { class: 'champ-mark' });
+      g.appendChild(el('title', {}, c.date + ' ' + c.team + '拿下' + c.half + '冠軍'));
+      g.appendChild(el('circle', { cx: x(p), cy: y(val(p, i)), r: 9, stroke: textColorOf(c.team, i) }));
+      g.appendChild(el('text', { x: x(p), y: y(val(p, i)) + 4, 'text-anchor': 'middle' }, c.half.charAt(0)));
+      svg.appendChild(g);
     });
     const idx = hoverIdx === null ? pts.length - 1 : hoverIdx, cur = pts[idx];
     if (hoverIdx !== null) {
@@ -298,6 +325,8 @@
       sw.appendChild(el('line', { class: 'line on', x1: 2, x2: 26, y1: 5, y2: 5, stroke: colorOf(r.t, r.i) }));
       const name = document.createElement('td');
       name.appendChild(sw); name.appendChild(document.createTextNode(r.t));
+      const champ = champText(r.t, cur.date);
+      if (champ) { const tag = document.createElement('span'); tag.className = 'champ-tag'; tag.textContent = champ; name.append(document.createElement('br'), tag); }
       tr.appendChild(name);
       [[r.rec.w + '-' + r.rec.l + (r.rec.t ? '-' + r.rec.t : ''), ''], [pct(r.p.playoff), 'playoff'], [pct(r.p.direct), 'direct']].forEach(([v, m]) => { const td = document.createElement('td'); td.textContent = v; if (m === metric) td.className = 'active'; tr.appendChild(td); });
       tr.addEventListener('click', () => { focus = r.i; render(); });
@@ -305,9 +334,10 @@
     }));
     $('table-caption').textContent = (cur.date === null ? '例行賽全部結束' : cur.date + ' 開賽前') + '｜已完賽 ' + cur.played + ' 場、剩 ' + cur.remaining + ' 場。戰績為勝-敗-和；依' + METRIC_LABEL[metric] + '機率排序，半透明的隊伍已確定無緣季後賽。點球隊可加粗該隊曲線。';
     document.querySelectorAll('thead th[data-m]').forEach((th) => th.classList.toggle('active', th.dataset.m === metric));
+    const champNote = R.champions.length ? '圓圈標記：' + R.champions.map((c) => '「' + c.half.charAt(0) + '」' + c.team + '拿下' + c.half + '冠軍（' + c.date + '）').join('、') + '。' : '';
     $('chart-caption').textContent = metric === 'playoff'
-      ? '晉級季後賽機率＝模擬中成為三支晉級球隊之一的比例。每個時間點只用當天以前的逐場資料；未來場次的先發投手按各隊已發生的輪值循環。曲線是每週估計值之間的平滑連線，數值本身沒有做平滑。'
-      : '直接台灣大賽機率＝模擬中拿到直接晉級台灣大賽資格的比例。每個時間點只用當天以前的逐場資料；曲線是每週估計值之間的平滑連線，數值本身沒有做平滑。';
+      ? '晉級季後賽機率＝模擬中成為三支晉級球隊之一的比例。每個時間點只用當天以前的逐場資料；未來場次的先發投手按各隊已發生的輪值循環。曲線是每週估計值之間的平滑連線，數值本身沒有做平滑。' + champNote
+      : '直接台灣大賽機率＝模擬中拿到直接晉級台灣大賽資格的比例。每個時間點只用當天以前的逐場資料；曲線是每週估計值之間的平滑連線，數值本身沒有做平滑。' + champNote;
   }
 
   function renderStatic(opts, generatedAt) {
@@ -342,7 +372,7 @@
         $('subhead').textContent = '載入季後賽機率。';
         const json = await loadResult();
         META = { firstDate: json.firstDate, lastDate: json.lastDate, playedCount: json.playedCount };
-        R = { curve: json.curve };
+        R = { curve: json.curve, champions: json.champions || [] };
         $('progress').classList.add('hidden');
         $('content').classList.remove('hidden');
         renderStatic(json.opts, json.generatedAt);
@@ -363,6 +393,7 @@
         R = await compute(data, opts);
         try { localStorage.setItem(key, JSON.stringify({ curve: R.curve, backtest: { n: R.backtest.n, bs: R.backtest.bs, pass: R.backtest.pass } })); } catch (e) { /* 存不了也不影響顯示 */ }
       }
+      R.champions = B.halfChampions(data, CONFIG.playoff);
       $('progress').classList.add('hidden');
       $('content').classList.remove('hidden');
       renderStatic(opts);

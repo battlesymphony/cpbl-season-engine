@@ -27,7 +27,7 @@ const NOW = '2026-12-05T01:00:00.000Z';
 const out = () => toPublic(R, data, OPTS, 2026, NOW);
 
 test('公開結果｜最上層只有這些欄位', () => {
-  assert.deepEqual(Object.keys(out()).sort(), ['backtest', 'curve', 'firstDate', 'generatedAt', 'lastDate', 'opts', 'playedCount', 'season', 'version'].sort());
+  assert.deepEqual(Object.keys(out()).sort(), ['backtest', 'champions', 'curve', 'firstDate', 'generatedAt', 'lastDate', 'opts', 'playedCount', 'season', 'version'].sort());
   assert.equal(out().version, VERSION);
   assert.equal(out().generatedAt, NOW);
   assert.equal(out().season, 2026);
@@ -62,4 +62,9 @@ test('公開結果｜不修改輸入', () => {
   const before = JSON.stringify([R, data, OPTS]);
   out();
   assert.equal(JSON.stringify([R, data, OPTS]), before);
+});
+test('公開結果｜季冠軍只留半季、球隊、封王日；沒有就是空陣列', () => {
+  assert.deepEqual(out().champions, []);
+  const c = toPublic(R, data, OPTS, 2026, NOW, [{ half: '上半季', team: 'A', date: '2026-03-29', x: 1 }]).champions;
+  assert.deepEqual(c, [{ half: '上半季', team: 'A', date: '2026-03-29' }]);
 });

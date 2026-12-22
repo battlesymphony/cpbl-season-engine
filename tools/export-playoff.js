@@ -2,8 +2,8 @@
 /*
  * 匯出第一頁公開版的計算結果（dashboard/data/playoff.json）。
  *   node tools/export-playoff.js
- * 只輸出每週季後賽機率、當時戰績與回測 Brier，不含任何逐場資料。
- * 匯出 VERSION 與 toPublic(result, data, opts, season, nowIso) 供測試使用。
+ * 只輸出每週季後賽機率、當時戰績、已確定的季冠軍與回測 Brier，不含任何逐場資料。
+ * 匯出 VERSION 與 toPublic(result, data, opts, season, nowIso, champions) 供測試使用。
  */
 'use strict';
 const fs = require('node:fs');
@@ -15,7 +15,7 @@ const ROOT = path.join(__dirname, '..');
 
 const r4 = (x) => Math.round(x * 1e4) / 1e4;
 
-function toPublic(result, data, opts, season, nowIso) {
+function toPublic(result, data, opts, season, nowIso, champions = []) {
   const played = data.games.filter((g) => g.played);
   const firstDate = played.length ? played[0].date : null;
   const lastDate = played.length ? played[played.length - 1].date : null;
@@ -36,6 +36,7 @@ function toPublic(result, data, opts, season, nowIso) {
       nSeasonSims: opts.nSeasonSims,
       prevGames: opts.prev ? opts.prev.games : null,
     },
+    champions: champions.map((c) => ({ half: c.half, team: c.team, date: c.date })),
     curve: {
       teams: result.curve.teams.slice(),
       points: result.curve.points.map((pt) => ({
@@ -101,11 +102,12 @@ function main() {
 
   const data = B.normalize(raw);
   const R = B.analyze(data, cfg, opts);
-  const out = toPublic(R, data, opts, season, new Date().toISOString());
+  const out = toPublic(R, data, opts, season, new Date().toISOString(), B.halfChampions(data, cfg));
 
   const outPath = path.join(ROOT, 'dashboard/data/playoff.json');
   writeJsonAtomic(outPath, out);
 
+  out.champions.forEach((c) => console.log(`${c.half}冠軍：${c.team}（${c.date} 封王）`));
   const f4 = (x) => x.toFixed(4);
   console.log(`資料：${season}，期間 ${out.firstDate} – ${out.lastDate}，已完賽 ${out.playedCount} 場（k = ${k}${prev ? `，帶入前一季 ${prev.games} 場` : ''}）`);
   console.log(`回測 Brier：引擎 ${f4(out.backtest.bs.engine)}｜基準線 A ${f4(out.backtest.bs.A)}｜基準線 B ${f4(out.backtest.bs.B)} → ${out.backtest.pass ? '通過' : '未通過'}`);
