@@ -1,0 +1,69 @@
+{
+  "_說明": "「關於我們」頁的文字，改這裡不必改程式。intro 取自 Podcast 節目簡介，Michael 的介紹取自運動視界作者頁。facts 是球員卡上的資料列，quote 可省略。集數與文章數由建置時自動計算。",
+  "lead": "由兩位工程師主持，輕鬆閒聊台灣棒球。",
+  "intro": [
+    "VBG 是 Voice of Baseball Game 的縮寫，也是 Podcast「聽~棒賽的聲音！」的名字。我們在節目裡分享台灣棒球有趣的話題與時事，再把聊不完的寫成專欄、把好奇的算成數據，都放在這個網站。"
+  ],
+  "since": "2024",
+  "people": [
+    {
+      "name": "Michael",
+      "facts": [
+        [
+          "守備位置",
+          "主持人、專欄作者"
+        ],
+        [
+          "關注球隊",
+          "中信兄弟"
+        ]
+      ],
+      "bio": "假球案讓他心灰意冷，2013 年經典賽後才有一搭沒一搭地重新關心中職。讓他重拾熱情的，是張志豪的一句話。",
+      "quote": "違反運動精神的事我不做"
+    },
+    {
+      "name": "Tim",
+      "facts": [
+        [
+          "守備位置",
+          "主持人"
+        ],
+        [
+          "搭檔",
+          "Michael"
+        ]
+      ],
+      "bio": "和 Michael 一起主持、製作每一集節目。"
+    }
+  ],
+  "milestones": [
+    {
+      "date": "2024-06-21",
+      "label": "Podcast 第一集上線",
+      "title": "EP1 透過2024玉山盃來看當年預期參加中職選秀的高卒投手與捕手",
+      "url": "https://player.soundon.fm/p/d43ba3e2-38bb-40d2-a11b-44dc69dd3d02/episodes/dad55b76-f095-438b-a843-6b16f0b70ef3"
+    },
+    {
+      "date": "2024-09-30",
+      "label": "第一篇專欄",
+      "title": "詹子賢的未來考量!續留?FA?交易?",
+      "url": "https://www.sportsv.net/articles/114806"
+    },
+    {
+      "date": "2025-06-13",
+      "label": "第 50 集，第一次訪談",
+      "title": "EP50 訪談篇No.1 - おはよう(歐嗨喲)みなさん(咪納桑) 我是小葉，大叔野球543的台鋼單口節目主持人",
+      "url": "https://player.soundon.fm/p/d43ba3e2-38bb-40d2-a11b-44dc69dd3d02/episodes/a26d715c-2162-49e0-977a-faf054fe0f93"
+    },
+    {
+      "date": "2026-06-05",
+      "label": "第 100 集",
+      "title": "EP100 訪談篇No.3 野球革命共同創辦人 - 營運長鄭凱駿專訪上集",
+      "url": "https://player.soundon.fm/p/d43ba3e2-38bb-40d2-a11b-44dc69dd3d02/episodes/1efb017b-ca40-42d0-81be-7ca2d1a13cdd"
+    },
+    {
+      "date": "2026-12-04",
+      "label": "這個網站上線"
+    }
+  ]
+}

@@ -172,7 +172,7 @@ test('快取｜三個既有頁面都載入新版共用檔（vbg.css 與 site.js 
   for (const f of ['dashboard/playoff.html', 'dashboard/cheer.html', 'dashboard/listen.html']) {
     const html = fs.readFileSync(path.join(out, f), 'utf8');
     assert.ok(html.includes('shared/vbg.css?v=4'), f + ' 的 vbg.css 版本');
-    assert.ok(html.includes('shared/site.js?v=5'), f + ' 的 site.js 版本');
+    assert.ok(html.includes('shared/site.js?v=6'), f + ' 的 site.js 版本');
   }
 });
 

@@ -35,6 +35,11 @@ function withinYear(items, now, n = TOP_N) {
   }).slice(0, n);
 }
 
+/** 文章總數：同一篇同時在本站與運動視界只算一次。 */
+function articleCount(cols, past) {
+  return cols.length + past.filter((row) => !cols.some((c) => findMirror(c, [row]))).length;
+}
+
 function section(id, title, sub, body, more) {
   return [
     `<section class="home-sec" id="${id}" aria-labelledby="${id}-title">`,
@@ -100,7 +105,7 @@ function renderHome({ siteUrl, cols, past, episodes, platforms, popular, now }) 
   }
 
   const url = escHtml(String(siteUrl).replace(/\/*$/, '/') + 'dashboard/index.html');
-  const total = cols.length + past.filter((row) => !cols.some((c) => findMirror(c, [row]))).length;
+  const total = articleCount(cols, past);
   const desc = '兩位工程師用數據聊台灣棒球：Podcast、專欄與中職數據。';
   return `<!doctype html>
 <html lang="zh-Hant">
@@ -118,7 +123,7 @@ function renderHome({ siteUrl, cols, past, episodes, platforms, popular, now }) 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Noto+Sans+TC:wght@400;500;700&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="shared/vbg.css?v=4">
-<link rel="stylesheet" href="shared/home.css?v=1">
+<link rel="stylesheet" href="shared/home.css?v=2">
 </head>
 <body>
 <nav id="sitenav"></nav>
@@ -135,10 +140,10 @@ function renderHome({ siteUrl, cols, past, episodes, platforms, popular, now }) 
 ${blocks.join('\n')}
 <footer class="site" id="sitefooter"></footer>
 </main>
-<script src="shared/site.js?v=5"></script>
+<script src="shared/site.js?v=6"></script>
 </body>
 </html>
 `;
 }
 
-module.exports = { validatePopular, withinYear, renderHome };
+module.exports = { validatePopular, withinYear, articleCount, renderHome };

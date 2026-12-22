@@ -14,6 +14,7 @@
 | `tools/synthetic.js` | 虛構的合成賽季（測試與示範用） |
 | `apps-script/Code.gs` | 資料管線：官網逐場看板 → Google Sheet、每日更新、對帳 |
 | `tools/home-page.js`、`config/popular.json` | 首頁（建置時產生）與近一年熱門名單 |
+| `tools/about-page.js`、`config/about.json` | 關於我們頁（建置時產生）與介紹文字 |
 | `dashboard/playoff.html` | 季後賽機率：各隊季後賽機率曲線 |
 
 ## 指令

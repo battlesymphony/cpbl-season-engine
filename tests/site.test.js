@@ -17,10 +17,10 @@ for (const [name, iso, stale, text] of FRESH_TABLE) {
   test('更新時間｜' + name, () => assert.deepEqual(S.freshness(iso, NOW), { text, stale }));
 }
 
-test('導覽列｜六個分頁，順序與名稱固定（專欄規格書 W06、W15）', () => {
+test('導覽列｜七個分頁，順序與名稱固定（專欄規格書 W06、W15）', () => {
   assert.deepEqual(S.PAGES.map((p) => [p.file, p.label]), [
     ['index.html', '首頁'], ['playoff.html', '季後賽機率'], ['cheer.html', '啦啦隊影片排行'], ['listen.html', 'Podcast'],
-    ['columns/index.html', '專欄'], ['games.html', '遊戲']]);
+    ['columns/index.html', '專欄'], ['games.html', '遊戲'], ['about.html', '關於我們']]);
 });
 
 test('導覽列｜目前頁面判斷；資料夾根目錄視為第一頁', () => {
@@ -44,9 +44,10 @@ test('導覽列｜連結加上頁面的 data-base 前綴，並標示目前分頁
     { href: '../listen.html', label: 'Podcast', current: false },
     { href: '../columns/index.html', label: '專欄', current: true },
     { href: '../games.html', label: '遊戲', current: false },
+    { href: '../about.html', label: '關於我們', current: false },
   ]);
   assert.deepEqual(S.navItems('', '/repo/dashboard/cheer.html').map((n) => [n.href, n.current]), [
-    ['index.html', false], ['playoff.html', false], ['cheer.html', true], ['listen.html', false], ['columns/index.html', false], ['games.html', false]]);
+    ['index.html', false], ['playoff.html', false], ['cheer.html', true], ['listen.html', false], ['columns/index.html', false], ['games.html', false], ['about.html', false]]);
 });
 
 test('導流入口｜頁尾導到 Podcast 與本站專欄，連結同樣加上 data-base 前綴', () => {

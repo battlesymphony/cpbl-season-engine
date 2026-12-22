@@ -1,0 +1,72 @@
+/* 關於我們：線稿、無陰影漸層，只用球棒膚色與縫線紅。計分板固定深底，兩種主題都一樣 */
+main.about { max-width: 928px; }
+.about header { padding: var(--s3) 0 var(--s4); }
+.about h1 { max-width: 16em; text-wrap: balance; }
+.about .lead { margin: var(--s2) 0 0; max-width: 42em; font-size: 17px; line-height: 29px; color: var(--ink-muted); }
+.about a:focus-visible { outline: 2px solid var(--stitch-red); outline-offset: 2px; }
+
+.letters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1.5px solid var(--ink); }
+.letter-card { display: flex; flex-direction: column; align-items: center; padding: var(--s4) var(--s2) var(--s3); background: var(--surface-tint); text-align: center; text-decoration: none; }
+.letter-card + .letter-card { border-left: 1.5px solid var(--ink); }
+.letter { height: 150px; width: auto; margin-bottom: var(--s2); transition: transform .2s ease-out; }
+.only-v > .b, .only-v > .g, .only-b > .v, .only-b > .g, .only-g > .v, .only-g > .b { display: none; }
+.letter-word { font: 700 24px/30px var(--display); }
+.letter-card b { font: 700 16px/26px var(--sans); }
+.letter-card:hover { background: var(--bat-peach); color: #111111; }
+.letter-card:hover .caption { color: #111111; }
+.letter-card:hover .letter { transform: translateY(-8px); }
+
+.board { display: flex; margin: 0; background: #111111; color: #ffffff; border: 1.5px solid var(--ink); border-top: 0; }
+.board > div { flex: 1; padding: var(--s2) var(--s1); text-align: center; }
+.board > div + div { border-left: 1px solid #4a443d; }
+.board dt { font: 500 13px/20px var(--sans); color: #b9b2aa; }
+.board dd { margin: 0; font: 700 44px/54px var(--display); color: #f8cbad; font-variant-numeric: tabular-nums; }
+
+.players { display: grid; gap: var(--s2); margin-top: var(--s2); }
+.player { display: grid; grid-template-columns: 200px minmax(0, 1fr); border: 1.5px solid var(--ink); }
+.player-pic { display: flex; align-items: center; justify-content: center; padding: var(--s3); background: var(--bat-peach); color: #111111; border-right: 1.5px solid var(--ink); }
+.ball { width: 136px; height: auto; --stitch-red: #ff0000; }
+.ball circle { fill: #ffffff; }
+.ball text { font: 700 40px/1 var(--display); }
+.player-body { padding: var(--s3); }
+.player h3 { margin: 0 0 var(--s1); font: 700 32px/38px var(--display); }
+.player dl { margin: 0 0 var(--s2); border-top: 1px solid var(--hairline); }
+.player dl > div { display: flex; gap: var(--s2); padding: 6px 0; border-bottom: 1px solid var(--hairline); font-size: 14px; line-height: 22px; }
+.player dt { flex: 0 0 5em; color: var(--ink-muted); }
+.player dd { margin: 0; font-weight: 700; }
+.player p { margin: 0; font-size: 15px; line-height: 26px; }
+.player blockquote { margin: var(--s2) 0 0; font: 700 22px/32px var(--sans); color: var(--red-text); }
+
+/* 時間軸：縱線是球的縫線，每個節點一針 */
+.seam { list-style: none; margin: var(--s3) 0 0; padding: 0; }
+.seam li { position: relative; display: grid; grid-template-columns: 7em minmax(0, 1fr); gap: 0 var(--s2); padding: 0 0 var(--s4) 48px; }
+.seam li::before { content: ''; position: absolute; left: 15px; top: 13px; bottom: -13px; border-left: 2.5px solid var(--stitch-red); }
+.seam li:last-child { padding-bottom: 0; }
+.seam li:last-child::before { display: none; }
+.seam li::after { content: ''; position: absolute; left: 9px; top: 3px; width: 14px; height: 14px; border: solid var(--stitch-red); border-width: 0 0 2.5px 2.5px; transform: rotate(-45deg); }
+.seam time { font: 500 13px/26px var(--mono); color: var(--ink-muted); }
+.seam b { font: 700 18px/26px var(--sans); }
+.seam a, .seam span { grid-column: 2; font-size: 14px; line-height: 23px; color: var(--ink-muted); text-underline-offset: 3px; overflow-wrap: anywhere; }
+
+#contact { padding: var(--s4); background: var(--bat-peach); color: #111111; border: 1.5px solid var(--ink); }
+#contact p { margin: 0; }
+#contact .btn-row { display: flex; flex-wrap: wrap; gap: var(--s1); margin-top: var(--s2); }
+#contact .btn { background: #ffffff; color: #111111; border-color: #111111; }
+#contact .btn.primary { background: #111111; color: #ffffff; }
+
+@media (max-width: 640px) {
+  .letter { height: 84px; margin-bottom: var(--s1); }
+  .letter-card { padding: var(--s2) 6px; }
+  .letter-word { font-size: 18px; line-height: 24px; }
+  .letter-card b { font-size: 14px; line-height: 22px; }
+  .board dd { font-size: 30px; line-height: 40px; }
+  .player { grid-template-columns: 88px minmax(0, 1fr); }
+  .player-pic { padding: var(--s1); align-items: flex-start; padding-top: var(--s2); }
+  .ball { width: 68px; }
+  .player-body { padding: var(--s2); }
+  .player blockquote { font-size: 18px; line-height: 28px; }
+  .seam li { grid-template-columns: minmax(0, 1fr); padding-left: 40px; }
+  .seam a, .seam span { grid-column: 1; }
+  #contact { padding: var(--s3) var(--s2); }
+}
+@media (prefers-reduced-motion: reduce) { .letter { transition: none; } }

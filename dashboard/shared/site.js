@@ -1,10 +1,10 @@
 /*
- * 六頁共用：導覽列、頁尾導流入口、資料更新時間、最新文章合併。
+ * 七頁共用：導覽列、頁尾導流入口、資料更新時間、最新文章合併。
  * 瀏覽器（<script>，掛在 globalThis.VBGSite，載入後自動畫導覽列與頁尾）與 Node（require，只用純函數）共用。
  *
  * 頁面用法：
  *   <nav id="sitenav"></nav> ……內容…… <footer class="site" id="sitefooter"></footer>
- *   <script src="shared/site.js?v=5"></script>
+ *   <script src="shared/site.js?v=6"></script>
  *   子資料夾頁面（例如 dashboard/columns/）在 <body> 加 data-base="../"，導覽列與頁尾連結會自動加上前綴。
  *   需要顯示資料更新時間的頁面呼叫 VBGSite.setUpdated('2026-12-01T03:00:00Z')。
  */
@@ -28,6 +28,7 @@
     { file: 'listen.html', label: 'Podcast' },
     { file: 'columns/index.html', label: '專欄' },
     { file: 'games.html', label: '遊戲' },
+    { file: 'about.html', label: '關於我們' },
   ];
   // 導流入口：每頁頁尾都有，指向 Podcast 連結頁與本站專欄
   const GATEWAY = [
@@ -142,6 +143,9 @@
       });
       inner.appendChild(tabs);
       nav.replaceChildren(inner);
+      // 手機選單可橫向捲動：把目前分頁捲進畫面（只捲選單，不動頁面）
+      const cur = tabs.querySelector('[aria-current]');
+      if (cur) tabs.scrollLeft = cur.offsetLeft - tabs.offsetLeft - (tabs.clientWidth - cur.offsetWidth) / 2;
     }
     document.querySelectorAll('.vbg-loader').forEach(fillLoader);
     wirePast();

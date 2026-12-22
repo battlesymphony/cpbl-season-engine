@@ -9,7 +9,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { loadColumns } = require('./column.js');
 const { renderArticle, renderIndex, renderFeed, columnsIndexJson, validatePast } = require('./column-pages.js');
-const { validatePopular, renderHome } = require('./home-page.js');
+const { validatePopular, articleCount, renderHome } = require('./home-page.js');
+const { validateAbout, episodeCount, renderAbout } = require('./about-page.js');
 const { validateGames, renderGames } = require('./games-page.js');
 
 const ROOT = path.join(__dirname, '..');
@@ -49,6 +50,7 @@ function build(outDir = DEFAULT_OUT, opts = {}) {
   const gamesCfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'config/games.json'), 'utf8'));
   const games = validateGames(gamesCfg);
   const gamesHtml = renderGames(games);
+  const about = validateAbout(JSON.parse(fs.readFileSync(path.join(ROOT, 'config/about.json'), 'utf8')));
 
   const pastCfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'config/past-columns.json'), 'utf8'));
   const past = validatePast(pastCfg);
@@ -66,6 +68,10 @@ function build(outDir = DEFAULT_OUT, opts = {}) {
   const homeHtml = renderHome({
     siteUrl: ctx.siteUrl, cols, past, popular, platforms: ctx.platforms,
     episodes: (listen.podcast && listen.podcast.episodes) || [], now: opts.now !== undefined ? opts.now : Date.now(),
+  });
+
+  const aboutHtml = renderAbout(about, {
+    ...ctx, episodes: episodeCount(listen.podcast && listen.podcast.episodes), articles: articleCount(cols, past),
   });
 
   const imageSet = new Set();
@@ -139,6 +145,7 @@ function build(outDir = DEFAULT_OUT, opts = {}) {
   // 5. 首頁與遊戲專區
   writeFile(path.join(outDir, 'dashboard/index.html'), homeHtml);
   writeFile(path.join(outDir, 'dashboard/games.html'), gamesHtml);
+  writeFile(path.join(outDir, 'dashboard/about.html'), aboutHtml);
 
   return count;
 }
