@@ -1,5 +1,5 @@
 'use strict';
-// 首頁：最新單集 → 最新文章 → 近一年最多人聽 → 近一年最多人瀏覽
+// 首頁：最新單集 → 最新文章 → 近一年最多人聽 → 近一年熱門文章
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { validatePopular, withinYear, renderHome } = require('../tools/home-page.js');

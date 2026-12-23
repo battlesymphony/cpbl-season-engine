@@ -1,6 +1,6 @@
 'use strict';
 /*
- * 首頁 dashboard/index.html：開頭介紹 → 兩張入口卡 → 最新單集 → 最新文章 → 近一年最多人聽 → 近一年最多人瀏覽。
+ * 首頁 dashboard/index.html：開頭介紹 → 兩張入口卡 → 最新單集 → 最新文章 → 近一年最多人聽 → 近一年熱門文章。
  * 純函數，不讀檔；建置時由 build-site.js 傳入資料。排行名單在 config/popular.json，沒有名單的區塊不輸出。
  */
 const { escHtml, venueLogo, findMirror } = require('./column-pages.js');
@@ -97,7 +97,7 @@ function renderHome({ siteUrl, cols, past, episodes, platforms, popular, now }) 
   }
   const arts = withinYear(popular.articles.items, now);
   if (arts.length) {
-    blocks.push(section('top-articles', '近一年最多人瀏覽', note(popular.articles),
+    blocks.push(section('top-articles', '近一年熱門文章', note(popular.articles),
       rankCards(arts.map((r) => {
         const own = cols.find((c) => { const m = findMirror(c, past); return m && m.url === r.url; });
         return { ...r, own: !!own, href: own ? 'columns/' + own.slug + '.html' : r.url };
