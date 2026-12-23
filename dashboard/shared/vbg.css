@@ -73,6 +73,14 @@ header.page { border-bottom: 2px solid var(--ink); padding-bottom: var(--s3); }
 .btn.primary { background: var(--bat-peach); color: #111111; }
 .btn[aria-disabled="true"] { color: var(--ink-muted); border-style: dashed; pointer-events: none; }
 
+/* 回到最上面：往下捲超過一個畫面才出現，每頁都有 */
+.to-top { position: fixed; right: var(--s3); bottom: var(--s3); z-index: 9; width: 48px; height: 48px; padding: 0; border: 1.5px solid var(--ink); border-radius: 50%; background: var(--bat-peach); color: #111111; font: 700 20px/1 var(--sans); cursor: pointer; }
+.to-top[hidden] { display: none; }
+.to-top:hover { background: var(--surface); color: var(--ink); }
+.to-top:focus-visible, .back-link:focus-visible { outline: 2px solid var(--stitch-red); outline-offset: 2px; }
+@media (max-width: 640px) { .to-top { right: var(--s2); bottom: var(--s2); } }
+@media print { .to-top, .back-link { display: none; } }
+
 /* 頁尾：每頁都放導流入口與資料更新時間 */
 footer.site { margin-top: var(--s6); padding-top: var(--s3); border-top: 1px solid var(--hairline); }
 footer.site .pitch { font: 700 16px/26px var(--sans); margin: 0 0 var(--s1); }

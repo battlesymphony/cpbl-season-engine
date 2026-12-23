@@ -4,7 +4,7 @@
  *
  * 頁面用法：
  *   <nav id="sitenav"></nav> ……內容…… <footer class="site" id="sitefooter"></footer>
- *   <script src="shared/site.js?v=6"></script>
+ *   <script src="shared/site.js?v=7"></script>
  *   子資料夾頁面（例如 dashboard/columns/）在 <body> 加 data-base="../"，導覽列與頁尾連結會自動加上前綴。
  *   需要顯示資料更新時間的頁面呼叫 VBGSite.setUpdated('2026-12-01T03:00:00Z')。
  */
@@ -149,6 +149,8 @@
     }
     document.querySelectorAll('.vbg-loader').forEach(fillLoader);
     wirePast();
+    wireBack();
+    addToTop();
     const foot = document.getElementById('sitefooter');
     if (foot && !foot.querySelector('.gateway')) {
       const top = document.createDocumentFragment();
@@ -188,6 +190,34 @@
     });
   }
 
+  /** 右下角「回到最上面」：捲超過一個畫面才出現。 */
+  function addToTop() {
+    if (document.querySelector('.to-top')) return;
+    const btn = h('button', { class: 'to-top', type: 'button', 'aria-label': '回到最上面', title: '回到最上面', hidden: '' }, '↑');
+    const sync = () => { btn.hidden = window.scrollY < window.innerHeight * 0.8; };
+    btn.addEventListener('click', () => {
+      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+    });
+    window.addEventListener('scroll', sync, { passive: true });
+    window.addEventListener('resize', sync);
+    document.body.appendChild(btn);
+    sync();
+  }
+
+  /** 是否能用瀏覽器的上一頁：要從本站點進來的才算；從外部或直接開啟時走連結本身（專欄列表）。 */
+  function canGoBack(referrer, origin, historyLength) {
+    return historyLength > 1 && String(referrer || '').startsWith(origin + '/');
+  }
+
+  function wireBack() {
+    document.querySelectorAll('.back-link').forEach((a) => a.addEventListener('click', (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || !canGoBack(document.referrer, location.origin, history.length)) return;
+      e.preventDefault();
+      history.back();
+    }));
+  }
+
   /** 頁面拿到資料後呼叫，標示最後一次成功抓取的時間。 */
   function setUpdated(updatedIso) {
     const n = document.getElementById('updated');
@@ -197,5 +227,5 @@
     n.classList.toggle('stale', f.stale);
   }
 
-  return { PAGES, GATEWAY, STALE_DAYS, MARK_SVG, homeHref, currentPage, freshness, mount, setUpdated, gatewayLinks, navItems, gatewayItems, mergeLatest };
+  return { PAGES, GATEWAY, STALE_DAYS, MARK_SVG, homeHref, canGoBack, currentPage, freshness, mount, setUpdated, gatewayLinks, navItems, gatewayItems, mergeLatest };
 });

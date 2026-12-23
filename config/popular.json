@@ -2,7 +2,7 @@
   "_說明": "首頁「近一年最多人聽／最多人瀏覽」的名單，依名次由高到低。只放排名，不放實際數字。建置時自動略過超過一年的項目。更新方式：看 SoundOn 後台「單集分析」依總下載（不重複）排序、運動視界作者頁「經營簡報」的 Top 10 熱門文章（只挑近一年發布的），改這裡並更新 asOf。",
   "episodes": {
     "asOf": "2026-12-22",
-    "source": "SoundOn 不重複下載數",
+    "source": "近一年發布的單集，依 SoundOn 累積不重複下載數排序",
     "items": [
       { "date": "2026-02-27", "title": "EP86 中華隊2026年經典賽賽前討論", "url": "https://player.soundon.fm/p/d43ba3e2-38bb-40d2-a11b-44dc69dd3d02/episodes/ffbb34c4-7e58-471a-98a4-e0252af85420" },
       { "date": "2026-03-13", "title": "EP88 中華隊經典賽賽後討論", "url": "https://player.soundon.fm/p/d43ba3e2-38bb-40d2-a11b-44dc69dd3d02/episodes/900462b7-a1f0-47f9-aaa0-fb9fcfff1ada" },
@@ -16,7 +16,7 @@
   },
   "articles": {
     "asOf": "2026-12-22",
-    "source": "運動視界作者頁「Top 10 熱門文章」的順序",
+    "source": "近一年發布的文章，依運動視界作者頁「Top 10 熱門文章」的順序",
     "items": [
       { "date": "2026-04-05", "title": "下一屆WBC中華隊將面臨的幸福時刻與殘酷考驗", "url": "https://www.sportsv.net/articles/125822" },
       { "date": "2026-05-07", "title": "大外援時代降臨：中職韓籍啦啦隊真的飽和了嗎？", "url": "https://www.sportsv.net/articles/126866" },

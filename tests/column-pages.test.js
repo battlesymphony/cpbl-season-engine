@@ -89,13 +89,13 @@ test('文章頁｜訂閱區塊：現階段放 RSS', () => {
 
 test('文章頁｜共用樣式、導覽列、頁尾與唯一的一支程式', () => {
   const h = renderArticle(A, CTX);
-  assert.ok(h.includes('<link rel="stylesheet" href="../shared/vbg.css?v=4">'));
+  assert.ok(h.includes('<link rel="stylesheet" href="../shared/vbg.css?v=5">'));
   assert.ok(h.includes('<link rel="stylesheet" href="../shared/column.css?v=2">'));
   assert.ok(h.includes('<body data-base="../">'));
   assert.ok(h.includes('<nav id="sitenav"></nav>'));
   assert.ok(h.includes('<footer class="site" id="sitefooter"></footer>'));
   assert.equal(count(h, /<script/g), 1);
-  assert.ok(h.includes('<script src="../shared/site.js?v=6"></script>'));
+  assert.ok(h.includes('<script src="../shared/site.js?v=7"></script>'));
   assert.ok(h.includes('<meta name="viewport" content="width=device-width, initial-scale=1">'));
 });
 
@@ -128,7 +128,7 @@ test('列表｜頁面標題、分享預覽、訂閱區塊、共用樣式與程�
   assert.ok(h.includes('id="subscribe"'));
   assert.ok(h.includes('<body data-base="../">'));
   assert.equal(count(h, /<script/g), 1);
-  assert.ok(h.includes('<script src="../shared/site.js?v=6"></script>'));
+  assert.ok(h.includes('<script src="../shared/site.js?v=7"></script>'));
 });
 
 // ---------- feed.xml ----------
@@ -263,4 +263,10 @@ test('專欄列表｜上方只放最新一篇，較早的本站文章收進過�
   assert.equal((past.match(/較早的本站文章/g) || []).length, 1, '不重複列');
   assert.ok(past.includes('class="venue-logo sportsv" href="https://www.sportsv.net/articles/7"'));
   assert.ok(past.includes('共 1 篇'));
+});
+
+test('文章頁｜開頭與結尾各有一個回上一頁，沒有上一頁時連到專欄列表', () => {
+  const h = renderArticle(A, CTX);
+  assert.equal((h.match(/<a class="btn back-link" href="index\.html">← 回上一頁<\/a>/g) || []).length, 2);
+  assert.ok(h.indexOf('back-link') < h.indexOf('<h1>') && h.lastIndexOf('back-link') > h.indexOf('article-end'));
 });

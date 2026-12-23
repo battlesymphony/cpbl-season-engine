@@ -106,3 +106,12 @@ test('頁首｜VBG 標誌含 V、B、G 三組圖形（載入動畫輪流跳動�
   assert.ok(S.MARK_SVG.includes('stroke="currentColor"'));
   assert.ok(!S.MARK_SVG.includes('stroke="#000"'));
 });
+
+test('回上一頁｜從本站點進來才用瀏覽器上一頁，外部或直接開啟就走連結', () => {
+  const o = 'https://battlesymphony.github.io';
+  assert.equal(S.canGoBack(o + '/cpbl-season-engine/dashboard/index.html', o, 2), true);
+  assert.equal(S.canGoBack('https://www.facebook.com/', o, 5), false);
+  assert.equal(S.canGoBack('', o, 1), false);
+  assert.equal(S.canGoBack(o + '.evil.com/', o, 3), false);
+  assert.equal(S.canGoBack(o + '/x', o, 1), false);
+});

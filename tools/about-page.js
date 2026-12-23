@@ -90,7 +90,7 @@ ${about.milestones.map((m) => `<li><time datetime="${m.date}">${m.date}</time><b
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Noto+Sans+TC:wght@400;500;700&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="shared/vbg.css?v=4">
+<link rel="stylesheet" href="shared/vbg.css?v=5">
 <link rel="stylesheet" href="shared/about.css?v=1">
 </head>
 <body>
@@ -122,7 +122,7 @@ ${listen}
 </section>
 <footer class="site" id="sitefooter"></footer>
 </main>
-<script src="shared/site.js?v=6"></script>
+<script src="shared/site.js?v=7"></script>
 </body>
 </html>
 `;

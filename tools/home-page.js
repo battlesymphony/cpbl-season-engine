@@ -89,7 +89,7 @@ function renderHome({ siteUrl, cols, past, episodes, platforms, popular, now }) 
       '<a class="more" href="columns/index.html">全部文章 →</a>'));
   }
 
-  const note = (g) => `依 ${escHtml(g.source)}排序，統計至 ${escHtml(g.asOf)}。`;
+  const note = (g) => `${escHtml(g.source)}，統計至 ${escHtml(g.asOf)}。`;
   const eps = withinYear(popular.episodes.items, now);
   if (eps.length) {
     blocks.push(section('top-episodes', '近一年最多人聽', note(popular.episodes),
@@ -122,7 +122,7 @@ function renderHome({ siteUrl, cols, past, episodes, platforms, popular, now }) 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Noto+Sans+TC:wght@400;500;700&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="shared/vbg.css?v=4">
+<link rel="stylesheet" href="shared/vbg.css?v=5">
 <link rel="stylesheet" href="shared/home.css?v=2">
 </head>
 <body>
@@ -140,7 +140,7 @@ function renderHome({ siteUrl, cols, past, episodes, platforms, popular, now }) 
 ${blocks.join('\n')}
 <footer class="site" id="sitefooter"></footer>
 </main>
-<script src="shared/site.js?v=6"></script>
+<script src="shared/site.js?v=7"></script>
 </body>
 </html>
 `;
