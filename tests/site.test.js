@@ -115,3 +115,16 @@ test('回上一頁｜從本站點進來才用瀏覽器上一頁，外部或直�
   assert.equal(S.canGoBack(o + '.evil.com/', o, 3), false);
   assert.equal(S.canGoBack(o + '/x', o, 1), false);
 });
+
+test('瀏覽統計｜同一頁的不同網址寫法算同一筆', () => {
+  const b = '/cpbl-season-engine/dashboard/';
+  assert.equal(S.statsPath(b + 'columns/a.html'), '/dashboard/columns/a.html');
+  assert.equal(S.statsPath(b + 'columns/'), '/dashboard/columns/index.html');
+  assert.equal(S.statsPath(b), '/dashboard/index.html');
+  assert.equal(S.statsPath('/cpbl-season-engine-x/a.html'), '/cpbl-season-engine-x/a.html');
+});
+test('瀏覽統計｜計數程式固定版本並帶雜湊，只在正式網域載入', () => {
+  assert.match(S.STATS.src, /^https:\/\/gc\.zgo\.at\/count\.v\d+\.js$/);
+  assert.match(S.STATS.integrity, /^sha384-/);
+  assert.equal(S.STATS.host, 'battlesymphony.github.io');
+});

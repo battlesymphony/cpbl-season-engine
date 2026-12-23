@@ -224,7 +224,7 @@ function renderArticle(col, ctx) {
     '<p><a class="btn back-link" href="index.html">← 回上一頁</a></p>',
     '</main>',
     '<footer class="site" id="sitefooter"></footer>',
-    '<script src="../shared/site.js?v=7"></script>',
+    '<script src="../shared/site.js?v=8"></script>',
     '</body>',
     '</html>',
     '',
@@ -294,7 +294,7 @@ function renderIndex(cols, ctx, past = []) {
   lines.push(
     '</main>',
     '<footer class="site" id="sitefooter"></footer>',
-    '<script src="../shared/site.js?v=7"></script>',
+    '<script src="../shared/site.js?v=8"></script>',
     '</body>',
     '</html>',
     ''

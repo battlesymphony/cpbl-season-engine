@@ -172,7 +172,7 @@ test('快取｜三個既有頁面都載入新版共用檔（vbg.css 與 site.js 
   for (const f of ['dashboard/playoff.html', 'dashboard/cheer.html', 'dashboard/listen.html']) {
     const html = fs.readFileSync(path.join(out, f), 'utf8');
     assert.ok(html.includes('shared/vbg.css?v=5'), f + ' 的 vbg.css 版本');
-    assert.ok(html.includes('shared/site.js?v=7'), f + ' 的 site.js 版本');
+    assert.ok(html.includes('shared/site.js?v=8'), f + ' 的 site.js 版本');
   }
 });
 
@@ -193,5 +193,16 @@ test('Podcast 頁｜專欄區移到專欄分頁，收聽平台以 Apple Podcasts
   assert.ok(html.includes("logo: 'shared/logos/apple-podcasts.png'") && html.includes("logo: 'shared/logos/spotify.ico'"));
   for (const f of ['apple-podcasts.png', 'spotify.ico', 'sportsv.svg', 'rebas.png']) {
     assert.ok(fs.existsSync(path.join(out, 'dashboard/shared/logos', f)), f + ' 有一起部署');
+  }
+});
+
+test('瀏覽統計｜每一頁都載入 site.js（計數程式由它加上），也都有頁尾說明的位置', () => {
+  const dir = writeTree(tmp('columns-'), { 'a.md': article('2026-12-10-a', '2026-12-10') });
+  const { out, files } = freshBuild(dir);
+  const pages = files.filter((f) => f.startsWith('dashboard/') && f.endsWith('.html'));
+  assert.ok(pages.length >= 8);
+  for (const f of pages) {
+    const html = fs.readFileSync(path.join(out, f), 'utf8');
+    assert.ok(html.includes('shared/site.js?v=8') && html.includes('id="sitefooter"'), f);
   }
 });

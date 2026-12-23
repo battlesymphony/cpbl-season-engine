@@ -4,7 +4,7 @@
  *
  * 頁面用法：
  *   <nav id="sitenav"></nav> ……內容…… <footer class="site" id="sitefooter"></footer>
- *   <script src="shared/site.js?v=7"></script>
+ *   <script src="shared/site.js?v=8"></script>
  *   子資料夾頁面（例如 dashboard/columns/）在 <body> 加 data-base="../"，導覽列與頁尾連結會自動加上前綴。
  *   需要顯示資料更新時間的頁面呼叫 VBGSite.setUpdated('2026-12-01T03:00:00Z')。
  */
@@ -52,6 +52,15 @@
     '<path d="M258.5,171.5 Q258.5,183 266.2,183 Q274,183 274,171.5 M266.2,183 L266.2,190" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>' +
     '<rect x="258" y="190" width="15" height="4.5" fill="currentColor"/></g></svg>';
   const OWN_URL_RE = /^columns\/[a-z0-9-]+\.html$/;
+  // 匿名瀏覽統計（GoatCounter，不用 cookie）。只在正式網域計數，本機預覽不算；換網域時改 host 與 base。
+  // 程式固定用 v5 並驗證雜湊：檔案被改過，瀏覽器會拒絕執行。
+  const STATS = {
+    host: 'battlesymphony.github.io',
+    base: '/cpbl-season-engine',
+    endpoint: 'https://vbg-baseball.goatcounter.com/count',
+    src: 'https://gc.zgo.at/count.v5.js',
+    integrity: 'sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ',
+  };
   const STALE_DAYS = 3;
   const DAY = 864e5;
 
@@ -151,12 +160,14 @@
     wirePast();
     wireBack();
     addToTop();
+    addStats();
     const foot = document.getElementById('sitefooter');
     if (foot && !foot.querySelector('.gateway')) {
       const top = document.createDocumentFragment();
       top.appendChild(h('p', { class: 'pitch' }, '數據聊完了，來聽我們怎麼看'));
       top.appendChild(gatewayLinks(base));
       foot.prepend(top);
+      foot.appendChild(h('p', { class: 'caption' }, '本站用 GoatCounter 做匿名瀏覽統計，不使用 cookie。'));
       if (!foot.querySelector('#updated')) foot.appendChild(h('p', { class: 'caption', id: 'updated' }));
     }
   }
@@ -205,6 +216,21 @@
     sync();
   }
 
+  /** 統計用的頁面路徑：去掉網站前綴與查詢字串，資料夾網址補上 index.html，同一頁才不會拆成好幾筆。 */
+  function statsPath(pathname) {
+    let p = String(pathname || '/');
+    if (p === STATS.base || p.startsWith(STATS.base + '/')) p = p.slice(STATS.base.length) || '/';
+    return p.endsWith('/') ? p + 'index.html' : p;
+  }
+
+  function addStats() {
+    if (location.hostname !== STATS.host || document.querySelector('script[data-goatcounter]')) return;
+    window.goatcounter = Object.assign(window.goatcounter || {}, { path: () => statsPath(location.pathname) });
+    const s = h('script', { src: STATS.src, 'data-goatcounter': STATS.endpoint, integrity: STATS.integrity, crossorigin: 'anonymous' });
+    s.async = true;
+    document.body.appendChild(s);
+  }
+
   /** 是否能用瀏覽器的上一頁：要從本站點進來的才算；從外部或直接開啟時走連結本身（專欄列表）。 */
   function canGoBack(referrer, origin, historyLength) {
     return historyLength > 1 && String(referrer || '').startsWith(origin + '/');
@@ -227,5 +253,5 @@
     n.classList.toggle('stale', f.stale);
   }
 
-  return { PAGES, GATEWAY, STALE_DAYS, MARK_SVG, homeHref, canGoBack, currentPage, freshness, mount, setUpdated, gatewayLinks, navItems, gatewayItems, mergeLatest };
+  return { PAGES, GATEWAY, STALE_DAYS, MARK_SVG, STATS, statsPath, homeHref, canGoBack, currentPage, freshness, mount, setUpdated, gatewayLinks, navItems, gatewayItems, mergeLatest };
 });

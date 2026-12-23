@@ -88,7 +88,7 @@ test('頁面｜骨架：標題、共用樣式、導覽列、頁尾、唯一一�
   assert.ok(h.includes('<nav id="sitenav"></nav>'));
   assert.ok(h.includes('<footer class="site" id="sitefooter"></footer>'));
   assert.equal((h.match(/<script/g) || []).length, 1);
-  assert.ok(h.includes('<script src="shared/site.js?v=7"></script>'));
+  assert.ok(h.includes('<script src="shared/site.js?v=8"></script>'));
 });
 
 test('頁面｜不修改輸入', () => {
