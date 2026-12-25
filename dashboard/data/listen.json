@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-25T02:10:09.498Z",
+ "updatedAt": "2026-12-25T14:00:53.298Z",
  "podcast": {
   "title": "聽~棒賽的聲音！Voice of Baseball Game",
   "platforms": {
@@ -8,8 +8,13 @@
    "Spotify": "https://open.spotify.com/show/6OlucEH8uRVuiWH31VbuFR",
    "KKBOX": "https://kkbox.fm/0t0iRd"
   },
-  "updatedAt": "2026-12-25T02:10:09.498Z",
+  "updatedAt": "2026-12-25T14:00:53.298Z",
   "episodes": [
+   {
+    "title": "2026 台灣棒球十大事件擂台戰！WBC 首勝韓國、味全龍象大戰奪冠、曾峻岳旅美入札誰排第一？再聊王威晨 FA 與新會長腦洞大開",
+    "link": "https://player.soundon.fm/p/d43ba3e2-38bb-40d2-a11b-44dc69dd3d02/episodes/21701d86-527d-47ac-ae0d-e00feb815da4",
+    "date": "2026-12-25"
+   },
    {
     "title": "EP128 打破日本網內互打！中職首座冬盟冠軍點將錄：台鋼投打驚喜連發，順便幫聯盟出點子把冬盟做大！",
     "link": "https://player.soundon.fm/p/d43ba3e2-38bb-40d2-a11b-44dc69dd3d02/episodes/5569aa90-5404-4f51-9f41-288b50fd6aa1",
@@ -29,11 +34,6 @@
     "title": "EP125 從 U23 第四名到亞冠賽抗日韓：年輕小將表現總體檢，未來國家隊拼圖浮現？",
     "link": "https://player.soundon.fm/p/d43ba3e2-38bb-40d2-a11b-44dc69dd3d02/episodes/cc0a10a8-a6c8-470a-a469-ac16fcb08e7e",
     "date": "2026-11-27"
-   },
-   {
-    "title": "EP124 人物專訪｜三民高中莊志偉教練（下）：從職棒牛棚到十年中華隊情蒐！",
-    "link": "https://player.soundon.fm/p/d43ba3e2-38bb-40d2-a11b-44dc69dd3d02/episodes/4d709c3b-205a-411e-aeae-789f25300fc1",
-    "date": "2026-11-20"
    }
   ]
  },
