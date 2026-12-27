@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>成績預測｜中職賽季引擎</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Noto+Sans+TC:wght@400;500;700&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/vbg.css?v=5">
+<style>
+  /* 共用色彩、字型、導覽列與頁尾在 shared/vbg.css；這裡只放本頁版面。
+     圖表只用墨黑、球棒膚色、縫線紅；隊色只出現在隊名旁的短線。 */
+  :root { --bar: #c4693f; }
+  @media (prefers-color-scheme: dark) { :root { --bar: #f0a57e; } }
+  .seg { display: inline-flex; border: 1.5px solid var(--ink); border-radius: 4px; overflow: hidden; flex: none; }
+  .seg button { font: 500 14px/22px var(--sans); padding: 8px var(--s2); border: 0; background: var(--surface); color: var(--ink); cursor: pointer; white-space: nowrap; }
+  .seg button + button { border-left: 1.5px solid var(--ink); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); font-weight: 700; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--stitch-red); outline-offset: 2px; }
+  .seg button:focus-visible { outline-offset: -4px; }
+  .head-row { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s2) var(--s4); flex-wrap: wrap; }
+  .side button { font-size: 16px; padding: 9px var(--s4); }
+
+  /* 指標卡：各指標第一名，同時是切換鈕 */
+  .leaders { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: var(--s2); margin-top: var(--s4); }
+  .leader { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0 var(--s2); padding: var(--s2) var(--s3); border: 1.5px solid var(--ink); border-radius: 12px; background: var(--surface); color: var(--ink); text-align: left; cursor: pointer; font-family: var(--sans); }
+  .leader:hover { background: var(--surface-tint); }
+  .leader[aria-pressed="true"] { background: var(--bat-peach); color: #111111; }
+  .leader .m { grid-column: 1 / -1; font: 500 14px/22px var(--sans); }
+  .leader .n { font: 700 22px/30px var(--sans); }
+  .leader .t { display: block; font: 400 13px/20px var(--sans); }
+  .leader .v { font: 700 52px/56px var(--display); font-variant-numeric: tabular-nums; }
+
+  /* 排行板：標題列、篩選、排行表在同一張卡裡 */
+  .board { margin-top: var(--s2); border: 1.5px solid var(--ink); border-radius: 12px; overflow: hidden; }
+  .board-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); padding: var(--s3); border-bottom: 1.5px solid var(--ink); }
+  .board-head h2 { margin: 0; font-size: 24px; line-height: 32px; }
+  .filters { display: flex; flex-wrap: wrap; gap: var(--s1); }
+  .filters select, .filters input { font: 400 16px/24px var(--sans); height: 41px; padding: 0 10px; border: 1.5px solid var(--ink); border-radius: 4px; background: var(--surface); color: var(--ink); min-width: 0; }
+  .filters input { width: 8em; }
+  .key { display: flex; flex-wrap: wrap; gap: 4px var(--s3); padding: 12px var(--s3); background: var(--surface-tint); font: 500 13px/20px var(--sans); }
+  .key span { display: inline-flex; align-items: center; gap: var(--s1); }
+  .key i { position: relative; display: inline-block; flex: none; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { font: 500 12px/16px var(--sans); color: var(--ink-muted); text-align: right; padding: var(--s2) var(--s1) var(--s1); white-space: nowrap; vertical-align: bottom; }
+  td { height: 56px; padding: 0 var(--s1); text-align: right; font: 500 14px/20px var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; border-top: 1px solid var(--hairline); }
+  .c-rank { width: 60px; padding-left: var(--s3); text-align: left; }
+  .c-name { width: 184px; text-align: left; font-family: var(--sans); }
+  .c-val { width: 84px; }
+  .c-iv { width: 124px; }
+  .c-last { width: 84px; }
+  .c-p { width: 100px; }
+  th:last-child, td:nth-last-child(2) { padding-right: var(--s3); }
+  td.c-rank { font: 700 18px/20px var(--display); }
+  td.c-name b { display: block; font: 700 16px/22px var(--sans); }
+  td.c-name small { display: inline-block; margin-right: 8px; font: 400 12px/18px var(--sans); color: var(--ink-muted); }
+  td.c-name small i { display: inline-block; width: 14px; height: 4px; margin-right: 6px; vertical-align: middle; background: var(--team); }
+  td.c-val { font: 700 24px/28px var(--display); }
+  td.c-iv { color: var(--ink-muted); font-size: 13px; }
+  .c-track { padding: 0 var(--s3); }
+  .track { position: relative; height: 100%; min-height: 56px; }
+  th .track { min-height: 32px; height: 32px; }
+  .track > * { position: absolute; }
+  .g { top: 0; bottom: 0; width: 1px; background: var(--hairline); }
+  .r { top: 0; bottom: 0; width: 0; border-left: 1.5px dashed var(--ink-muted); }
+  .tick { bottom: 0; transform: translateX(-50%); font: 500 12px/16px var(--mono); color: var(--ink-muted); }
+  .tick.avg { bottom: 16px; font-family: var(--sans); color: var(--ink); }
+  /* 漸層長條：越深＝越可能；球棒 V 的尖端指在 2027 預測，棒球是 2026 個人成績（都取自 VBG 標誌） */
+  .fade { top: 50%; height: 6px; margin-top: 1px; border-radius: 3px; }
+  .bat, .ball { display: block; overflow: visible; }
+  .track .bat { top: 50%; width: 24px; height: 24px; margin: -21px 0 0 -12px; }
+  .track .ball { top: 50%; width: 16px; height: 16px; margin: -4px 0 0 -8px; }
+  td.c-name small.st { color: var(--red-text); }
+  tr.first td { background: var(--surface-tint); }
+  .meta { display: none; }
+  .board-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s1) var(--s3); padding: var(--s2) var(--s3); border-top: 1.5px solid var(--ink); }
+  .board-foot .caption { margin: 0; flex: 1 1 280px; }
+  .board-foot .btn { cursor: pointer; padding: 8px var(--s2); }
+  .empty { padding: var(--s4) var(--s3); margin: 0; border-top: 1px solid var(--hairline); }
+
+  .notes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: var(--s2) var(--s6); border-top: 2px solid var(--ink); padding-top: var(--s3); }
+  .notes dl { margin: 0; }
+  .notes dl > div { display: grid; grid-template-columns: 11em minmax(0, 1fr); gap: 4px var(--s3); padding: var(--s2) 0; border-top: 1px solid var(--hairline); }
+  .notes dl > div:first-child { border-top: 0; padding-top: 4px; }
+  .notes dt { font: 700 16px/26px var(--sans); }
+  .notes dd { margin: 0; font-size: 15px; line-height: 26px; max-width: 42em; }
+
+  @media (max-width: 880px) {
+    .c-iv { display: none; }
+    .notes { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 640px) {
+    .side { width: 100%; } .side button { flex: 1; }
+    .leaders { gap: var(--s1); }
+    .leader { display: block; padding: 10px 12px; }
+    .leader .m { display: block; font-size: 13px; line-height: 20px; }
+    .leader .v { display: block; font-size: 30px; line-height: 38px; }
+    .leader .n { font-size: 15px; line-height: 20px; }
+    .leader .t { font-size: 12px; line-height: 18px; }
+    .board-head, .key, .board-foot { padding-left: var(--s2); padding-right: var(--s2); }
+    .filters { width: 100%; } .filters .seg { width: 100%; } .filters .seg button { flex: 1; } .filters select { flex: 1.4; } .filters input { flex: 1; width: 0; }
+    table, thead, tbody { display: block; }
+    tr { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; padding: 12px var(--s2); border-top: 1px solid var(--hairline); }
+    thead tr { border-top: 0; padding-bottom: 0; }
+    tr > th, tr > td, th:last-child, td:nth-last-child(2) { height: auto; padding: 0; border: 0; width: auto; }
+    thead th:not(.c-track), tr > .c-last, tr > .c-p { display: none; }
+    tr > .c-track { grid-column: 1 / -1; grid-row: 2; padding: 0 var(--s1); }
+    tr > .c-rank { padding: 0; }
+    td .track { min-height: 36px; }
+    td.c-rank { line-height: 28px; }
+    td.c-name { white-space: normal; } td.c-name b, td.c-name small { display: inline-block; margin-right: 8px; line-height: 28px; }
+    .meta { display: block; grid-column: 1 / -1; grid-row: 3; text-align: left; font: 400 12px/18px var(--sans); color: var(--ink-muted); white-space: normal; }
+    tr.first { background: var(--surface-tint); }
+    .notes dl > div { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+<nav id="sitenav"></nav>
+<main>
+  <header class="page">
+    <p class="eyebrow">中職生態系｜成績預測</p>
+    <div class="head-row">
+      <div>
+        <h1 id="headline">正在讀取預測…</h1>
+        <p class="sub" id="subhead">載入球員成績預測。</p>
+      </div>
+      <div class="seg side" id="side" role="group" aria-label="打者或投手"></div>
+    </div>
+  </header>
+
+  <div class="vbg-loader" id="loading" data-text="正在載入成績預測…"></div>
+
+  <!-- 開季前固定預測：季中改版後，這個區塊移到頁面最下面當對照 -->
+  <div id="preseason" class="hidden">
+    <div class="leaders" id="metric" role="group" aria-label="指標"></div>
+
+    <div class="board">
+      <div class="board-head">
+        <h2 id="title"></h2>
+        <div class="filters">
+          <div class="seg" id="role" role="group" aria-label="角色"></div>
+          <select id="team" aria-label="球隊"></select>
+          <input id="q" type="search" placeholder="找球員" aria-label="找球員" autocomplete="off">
+        </div>
+      </div>
+      <div class="key" id="legend"></div>
+      <table><thead id="thead"></thead><tbody id="rows"></tbody></table>
+      <p class="empty hidden" id="empty">沒有符合條件的球員。</p>
+      <div class="board-foot">
+        <p class="caption" id="count" aria-live="polite"></p>
+        <button class="btn" id="more" type="button"></button>
+      </div>
+    </div>
+
+    <section class="notes">
+      <h2>怎麼看這些數字</h2>
+      <dl>
+        <div><dt>預測值</dt><dd>用近三年成績計算，越近的年份比重越高，再依樣本多寡往聯盟平均靠攏。最高打擊率不到 .300 是正常結果，不代表 2027 年沒有人打得到。</dd></div>
+        <div><dt>80% 區間</dt><dd>大約每 10 位球員，有 8 位的實際成績會落在區間內。打席或局數越少，區間越寬。2023–2026 年回測，六項指標的實際涵蓋率為 77–84%。</dd></div>
+        <div><dt>防禦率與 FIP</dt><dd>15 季回測中，用 FIP 預測隔年防禦率，比用防禦率本身更準，所以兩者預測值相同。防禦率受守備與運氣影響更大，區間也更寬。圖上的漸層畫的是防禦率。</dd></div>
+        <div><dt>準確度</dt><dd>2012–2026 年回測，誤差都比「全部猜聯盟平均」小：OPS 少 24%、打擊率少 16%、FIP 少 14%、WHIP 少 7%、防禦率少 6%。</dd></div>
+        <div><dt>列入條件</dt><dd>近三年加權滿 200 打席或 50 局。新人與新洋將資料不足，不列入；2026 年沒在一軍出賽的球員也暫不列入。</dd></div>
+        <div><dt>沒有納入的因素</dt><dd>球場差異、傷勢、年齡與轉隊。OPS+ 未校正球場，100 代表聯盟平均。</dd></div>
+      </dl>
+    </section>
+  </div>
+
+  <footer class="site" id="sitefooter">
+    <p class="caption" id="source"></p>
+  </footer>
+</main>
+
+<script src="shared/site.js?v=9"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  // 隊色與 playoff.html 相同：[淺色底, 深色底]
+  const TEAMS = {
+    '中信兄弟': ['#FCCF00', '#FCCF00'], '統一7-ELEVEn獅': ['#E88220', '#FF9A4D'], '樂天桃猿': ['#8C1D40', '#E0607E'],
+    '富邦悍將': ['#004A9C', '#5AA9F0'], '味全龍': ['#E50012', '#FF5A5A'], '台鋼雄鷹': ['#006400', '#3FBF6A'],
+  };
+  const mq = window.matchMedia('(prefers-color-scheme: dark)');
+  const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : mq.matches; };
+  const color = (t) => (TEAMS[t] || ['#8a8178', '#b9b2aa'])[isDark() ? 1 : 0];
+
+  const f3 = (v) => v.toFixed(3).replace(/^0/, ''), f2 = (v) => v.toFixed(2), f0 = (v) => String(Math.round(v));
+  const METRICS = {
+    bat: [
+      { k: 'avg', label: '打擊率', fmt: f3, high: true, step: 0.02, line: 0.3 },
+      { k: 'ops', label: 'OPS', fmt: f3, high: true, step: 0.1 },
+      { k: 'opsPlus', label: 'OPS+', fmt: f0, high: true, step: 20 },
+    ],
+    pit: [
+      { k: 'era', label: '防禦率／FIP', fmt: f2, high: false, step: 1, second: 'fip' },
+      { k: 'whip', label: 'WHIP', fmt: f2, high: false, step: 0.2 },
+    ],
+  };
+  const ROLES = { bat: ['主力', '替補', '全部'], pit: ['先發', '後援', '全部'] };
+  const TOP = 10;
+  let D = null;
+  const S = { side: 'bat', metric: 'avg', role: '主力', team: '', q: '', open: false };
+
+  const h = (name, cls, text) => { const n = document.createElement(name); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+  const M = () => METRICS[S.side].find((m) => m.k === S.metric);
+  const spaced = (t) => (/[A-Z+]$/.test(t) ? t + ' ' : t);
+  const shortTeam = (t) => t.replace('7-ELEVEn', '');
+  const range = (m, a) => m.fmt(a[1]) + '–' + m.fmt(a[2]);
+
+  function list() {
+    const m = M(), q = S.q.trim();
+    return (S.side === 'bat' ? D.batters : D.pitchers)
+      .filter((p) => (q ? p.name.includes(q) : S.role === '全部' || p.role === S.role) && (!S.team || p.team === S.team))
+      .sort((a, b) => (m.high ? b[m.k][0] - a[m.k][0] : a[m.k][0] - b[m.k][0]) || a.name.localeCompare(b.name, 'zh-Hant'));
+  }
+
+  function seg(id, items, current, pick) {
+    $(id).replaceChildren(...items.map(([v, label]) => {
+      const b = h('button', '', label);
+      b.type = 'button'; b.setAttribute('aria-pressed', String(v === current));
+      b.addEventListener('click', () => { pick(v); render(); const n = [...$(id).children].find((x) => x.textContent === label); if (n) n.focus(); });
+      return b;
+    }));
+  }
+
+  function leaders() {
+    $('metric').replaceChildren(...METRICS[S.side].map((m) => {
+      const p = (S.side === 'bat' ? D.batters : D.pitchers).filter((x) => x.role === ROLES[S.side][0]).sort((a, b) => (m.high ? b[m.k][0] - a[m.k][0] : a[m.k][0] - b[m.k][0]))[0];
+      const b = h('button', 'leader'); b.type = 'button'; b.setAttribute('aria-pressed', String(m.k === S.metric));
+      const who = h('span', 'n', p.name); who.appendChild(h('span', 't', shortTeam(p.team)));
+      b.append(h('span', 'm', spaced(m.label) + (S.side === 'bat' ? '最高' : '最低')), who, h('span', 'v', m.fmt(p[m.k][0])));
+      b.addEventListener('click', () => { S.metric = m.k; render(); $('metric').querySelector('[aria-pressed="true"]').focus(); });
+      return b;
+    }));
+  }
+
+  // 每位球員的分布寬度：由 80% 區間反推
+  const spread = (p, m) => (p[m.k][2] - p[m.k][1]) / (D.curve[m.k].q90 - D.curve[m.k].q10);
+  const ends = (p, m) => { const s = spread(p, m); return [Math.max(0, p[m.k][0] - 2.4 * s), p[m.k][0] + 2.4 * s]; };
+  /** 漸層長條的 CSS：依回測誤差分布決定每一段的深淺。 */
+  function fade(p, m) {
+    const c = D.curve[m.k], s = spread(p, m), [lo, hi] = ends(p, m), stops = [];
+    c.d.forEach((y, i) => { const x = p[m.k][0] + (c.from + i * c.step) * s, at = (x - lo) / (hi - lo) * 100; if (at >= 0 && at <= 100) stops.push('color-mix(in srgb, var(--bar) ' + Math.round(100 * Math.pow(y, 1.4)) + '%, transparent) ' + at.toFixed(1) + '%'); });
+    return 'linear-gradient(90deg, ' + stops.join(', ') + ')';
+  }
+  // 圖示取自 VBG 標誌：V 是球棒，棒球用 G 的紅色縫線
+  const BAT = '<svg class="bat" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3L12 20L19 3" stroke="var(--surface)" stroke-width="9"/><path d="M5 3L12 20L19 3" stroke="#111111" stroke-width="5.8"/><path d="M5 3L12 20L19 3" stroke="#F8CBAD" stroke-width="2.8"/></g></svg>';
+  const BALL = '<svg class="ball" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12.5" fill="var(--surface)"/><circle cx="12" cy="12" r="10" fill="#ffffff" stroke="#111111" stroke-width="2"/><path d="M5.5 5q5 7 0 14M18.5 5q-5 7 0 14" fill="none" stroke="#FF0000" stroke-width="2.2"/></svg>';
+  const icon = (svg) => { const t = document.createElement('template'); t.innerHTML = svg; return t.content.firstChild; };
+
+  function scale(R, m) {
+    const v = [D.league[m.k]];
+    R.forEach((p) => v.push(...ends(p, m), p.last[m.k]));
+    const a = Math.min(...v), b = Math.max(...v), pad = (b - a) * 0.02, lo = a - pad, hi = b + pad;
+    const pos = (x) => ((x - lo) / (hi - lo) * 100).toFixed(2) + '%';
+    const step = (hi - lo) / m.step > (window.innerWidth < 640 ? 5 : 8) ? m.step * 2 : m.step, ticks = [];
+    for (let i = Math.ceil(lo / step - 1e-9); i * step <= hi; i++) ticks.push(i * step);
+    return { pos, ticks };
+  }
+  const put = (box, cls, left, right, text) => { const n = h('span', cls, text); n.style.left = left; if (right) n.style.width = (parseFloat(right) - parseFloat(left)).toFixed(2) + '%'; box.appendChild(n); return n; };
+
+  function drawBoard(all) {
+    const m = M(), R = S.open ? all : all.slice(0, TOP), avg = D.league[m.k];
+    $('empty').classList.toggle('hidden', R.length > 0); $('thead').parentNode.classList.toggle('hidden', !R.length);
+    if (R.length) {
+      const X = scale(R, m), lines = (t) => { X.ticks.forEach((v) => put(t, 'g', X.pos(v))); put(t, 'r', X.pos(avg)); };
+      const cell = (tag, cls, text) => { const c = h(tag, cls, text); if (tag === 'th') c.scope = 'col'; return c; };
+      const hr = h('tr'), ht = h('div', 'track'); X.ticks.forEach((v) => put(ht, 'tick', X.pos(v), null, m.fmt(v))); put(ht, 'tick avg', X.pos(avg), null, '聯盟平均 ' + m.fmt(avg));
+      const hc = cell('th', 'c-track'); hc.appendChild(ht);
+      hr.append(cell('th', 'c-rank', '排名'), cell('th', 'c-name', '球員'), hc, cell('th', 'c-val', '2027 預測'), cell('th', 'c-iv', '80% 區間'), cell('th', 'c-last', '2026 個人'));
+      if (m.line) hr.appendChild(cell('th', 'c-p', '.300 以上機率'));
+      $('thead').replaceChildren(hr);
+      $('rows').replaceChildren(...R.map((p, i) => {
+        const a = p[m.k], r = h('tr', i === 0 && !S.q ? 'first' : ''); r.style.setProperty('--team', color(p.team));
+        const n = h('td', 'c-name'), sm = h('small'); sm.append(h('i'), shortTeam(p.team)); n.append(h('b', '', p.name), sm); if (p.status) n.appendChild(h('small', 'st', p.status));
+        const t = h('div', 'track'); lines(t);
+        const [lo, hi] = ends(p, m); put(t, 'fade', X.pos(lo), X.pos(hi)).style.background = fade(p, m);
+        [[BALL, p.last[m.k]], [BAT, a[0]]].forEach(([s, x]) => { const n = icon(s); n.style.left = X.pos(x); t.appendChild(n); });
+        const tc = h('td', 'c-track'); tc.appendChild(t);
+        const iv = h('td', 'c-iv', range(m, a)); if (m.second) { iv.textContent = '防禦率 ' + range(m, a); iv.append(h('br'), 'FIP ' + range(m, p[m.second])); }
+        r.append(h('td', 'c-rank', String(i + 1)), n, tc, h('td', 'c-val', m.fmt(a[0])), iv, h('td', 'c-last', m.fmt(p.last[m.k])));
+        if (m.line) r.appendChild(h('td', 'c-p', p.p300 + '%'));
+        r.appendChild(h('td', 'meta', (m.second ? '防禦率區間 ' + range(m, a) + '｜FIP 區間 ' + range(m, p[m.second]) : '80% 區間 ' + range(m, a)) + '｜2026 個人 ' + m.fmt(p.last[m.k]) + (m.line ? '｜.300 以上機率 ' + p.p300 + '%' : '')));
+        return r;
+      }));
+    }
+    $('more').classList.toggle('hidden', all.length <= TOP);
+    $('more').textContent = S.open ? '收合，只看前 ' + TOP + ' 名' : '看全部 ' + all.length + ' 人'; $('more').setAttribute('aria-expanded', String(S.open));
+    $('count').textContent = '共 ' + all.length + ' 人，球隊為 2026 年所屬。' + (S.side === 'bat' ? '區間假設主力 400 打席、替補 150 打席。' : '區間假設先發 120 局、後援 50 局，數字越低越好。') + (m.k === 'opsPlus' ? 'OPS+ 未校正球場。' : '');
+  }
+
+  function render() {
+    const m = M(), q = S.q.trim(), who = S.side === 'bat' ? '打者' : '投手';
+    seg('side', [['bat', '打者'], ['pit', '投手']], S.side, (v) => { if (v === S.side) return; S.side = v; S.metric = METRICS[v][0].k; S.role = ROLES[v][0]; S.open = false; });
+    seg('role', ROLES[S.side].map((r) => [r, r]), q ? '' : S.role, (v) => { S.role = v; S.q = ''; $('q').value = ''; S.open = false; });
+    leaders();
+    $('title').textContent = spaced(m.label) + '排行' + (q ? '：找「' + q + '」' : '：' + (S.team ? shortTeam(S.team) : '') + (S.role === '全部' ? '全部' + who : S.role + who));
+    const K = (style, t) => { const s = h('span'), i = h('i'); i.style.cssText = style; s.append(i, t); return s; };
+    const I = (svg, t) => { const s = h('span'), n = icon(svg); n.style.cssText = 'width:20px;height:20px'; s.append(n, t); return s; };
+    $('legend').replaceChildren(I(BAT, '2027 預測（尖端位置）'), I(BALL, '2026 個人' + (m.second ? '防禦率' : '成績')), K('width:56px;height:6px;border-radius:3px;background:linear-gradient(90deg,transparent,var(--bar),transparent)', '顏色越濃，可能性越高'), K('width:0;height:18px;border-left:1.5px dashed var(--ink-muted)', '2026 聯盟平均'));
+    drawBoard(list());
+  }
+
+  function valid(j) {
+    if (!j || j.version !== 1) throw new Error('預測檔格式或版本不符（需要 version = 1）。');
+    if (!Array.isArray(j.batters) || !j.batters.length || !Array.isArray(j.pitchers) || !j.pitchers.length || !j.league || !j.curve) throw new Error('預測檔缺少有效的球員資料。');
+    return j;
+  }
+
+  async function main() {
+    try {
+      const r = await fetch('data/projection.json', { cache: 'no-cache' });
+      if (!r.ok) throw new Error('讀取預測檔失敗（HTTP ' + r.status + '）');
+      D = valid(await r.json());
+      $('headline').textContent = D.season + ' 年中職成績預測';
+      $('subhead').textContent = '開季前預測，球季中不更改。模型於 ' + D.frozenAt + ' 凍結，球員去留查核至 ' + D.rosterCheckedAt + '。';
+      $('source').textContent = '資料來源：野球革命逐球資料、中華職棒大聯盟官網成績，僅用於計算；網站只公開計算結果，不轉貼原始表格。';
+      $('team').replaceChildren(new Option('全部球隊', ''), ...Object.keys(TEAMS).map((t) => new Option(t, t)));
+      $('team').addEventListener('change', (e) => { S.team = e.target.value; S.open = false; render(); });
+      $('q').addEventListener('input', (e) => { S.q = e.target.value; render(); });
+      $('more').addEventListener('click', () => { S.open = !S.open; render(); });
+      $('loading').classList.add('hidden'); $('preseason').classList.remove('hidden');
+      render();
+      mq.addEventListener('change', render); new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    } catch (e) {
+      $('headline').textContent = '成績預測讀取失敗'; $('subhead').textContent = e.message; $('subhead').classList.add('err'); $('loading').classList.add('hidden'); console.error(e);
+    }
+  }
+  main();
+})();
+</script>
+</body>
+</html>

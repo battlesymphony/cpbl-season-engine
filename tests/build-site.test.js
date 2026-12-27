@@ -44,7 +44,7 @@ test('網站｜三頁與共用檔、頁面需要的程式都在', () => {
   const { files } = freshBuild();
   for (const f of ['index.html', '.nojekyll', 'dashboard/index.html', 'dashboard/playoff.html', 'dashboard/shared/home.css', 'dashboard/cheer.html', 'dashboard/listen.html',
     'dashboard/shared/vbg.css', 'dashboard/shared/site.js', 'dashboard/data/cheer.json', 'dashboard/data/listen.json',
-    'dashboard/data/config.js', 'dashboard/data/demo.js', 'dashboard/data/playoff.json', 'content/cheer.js', 'engine/engine.js', 'engine/backtest.js',
+    'dashboard/data/config.js', 'dashboard/data/demo.js', 'dashboard/data/playoff.json', 'dashboard/projection.html', 'dashboard/data/projection.json', 'content/cheer.js', 'engine/engine.js', 'engine/backtest.js',
     'dashboard/shared/column.css', 'dashboard/columns/index.html', 'dashboard/data/columns.json', 'feed.xml']) {
     assert.ok(files.includes(f), '缺少 ' + f);
   }
@@ -172,7 +172,7 @@ test('快取｜三個既有頁面都載入新版共用檔（vbg.css 與 site.js 
   for (const f of ['dashboard/playoff.html', 'dashboard/cheer.html', 'dashboard/listen.html']) {
     const html = fs.readFileSync(path.join(out, f), 'utf8');
     assert.ok(html.includes('shared/vbg.css?v=5'), f + ' 的 vbg.css 版本');
-    assert.ok(html.includes('shared/site.js?v=8'), f + ' 的 site.js 版本');
+    assert.ok(html.includes('shared/site.js?v=9'), f + ' 的 site.js 版本');
   }
 });
 
@@ -203,6 +203,6 @@ test('瀏覽統計｜每一頁都載入 site.js（計數程式由它加上），
   assert.ok(pages.length >= 8);
   for (const f of pages) {
     const html = fs.readFileSync(path.join(out, f), 'utf8');
-    assert.ok(html.includes('shared/site.js?v=8') && html.includes('id="sitefooter"'), f);
+    assert.ok(html.includes('shared/site.js?v=9') && html.includes('id="sitefooter"'), f);
   }
 });
