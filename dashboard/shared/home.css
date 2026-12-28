@@ -2,9 +2,12 @@
 main.home { max-width: 928px; }
 .home-intro { padding: var(--s3) 0 var(--s4); }
 .home-intro .lead { margin: var(--s1) 0 0; font-size: 17px; line-height: 28px; color: var(--ink-muted); }
-.entry-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); padding: var(--s2) 0; border-top: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); }
-.entry { display: block; padding: var(--s2); border: 1.5px solid var(--ink); border-radius: 12px; text-decoration: none; }
+.entry-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--s2); padding: var(--s2) 0; border-top: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); }
+.entry { display: block; grid-column: span 2; padding: var(--s2); border: 1.5px solid var(--ink); border-radius: 12px; text-decoration: none; }
 .entry b { display: block; font: 700 18px/26px var(--sans); }
+/* 前兩張（Podcast、專欄）是主入口，各佔半列；後三張一列三張 */
+.entry:nth-child(-n+2) { grid-column: span 3; }
+.entry:nth-child(-n+2) b { font-size: 20px; }
 .entry:hover, .card:hover { background: var(--surface-tint); }
 .home a:focus-visible { outline: 2px solid var(--stitch-red); outline-offset: 2px; }
 
@@ -35,6 +38,12 @@ main.home { max-width: 928px; }
 .card-go { margin-top: auto; align-self: flex-end; font: 500 14px/22px var(--sans); }
 
 @media (max-width: 640px) {
+  .home-intro { padding: 0 0 var(--s2); }
+  .home-intro .lead { font-size: 15px; line-height: 24px; }
+  .entry-grid { gap: var(--s1); padding: var(--s1) 0; }
+  .entry { padding: var(--s1); }
+  .entry b { font-size: 16px; line-height: 24px; }
+  .entry .caption { display: block; }
   .feature, .card-grid { grid-template-columns: 1fr; }
   .feature-pic { border-right: 0; border-bottom: 1.5px solid var(--ink); }
   .feature-pic.mark { padding: var(--s3); }

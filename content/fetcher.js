@@ -14,7 +14,6 @@ const DAY = 864e5;
 const BATCH = 50;
 
 const uploadsPlaylist = (channelId) => 'UU' + channelId.slice(2);
-const ageDays = (iso, now) => (Number(now) - Date.parse(iso)) / DAY;
 
 async function* pages(api, playlistId) {
   let pageToken;
@@ -28,17 +27,23 @@ async function* pages(api, playlistId) {
 const videoIdOf = (it) => (it.contentDetails && it.contentDetails.videoId) || (it.snippet && it.snippet.resourceId && it.snippet.resourceId.videoId);
 const publishedOf = (it) => (it.contentDetails && it.contentDetails.videoPublishedAt) || (it.snippet && it.snippet.publishedAt);
 
-/** 一個頻道近 maxDays 天的上傳影片（含觀看數、可否嵌入、屬於哪些啦啦隊清單）。任何呼叫失敗就整個頻道丟錯。 */
-async function fetchChannel(api, channel, now, win) {
-  const maxDays = Object.assign({}, C.DEFAULT_WINDOW, win).maxDays;
+/** 往回抓到哪一天：近 maxDays 天與該季第一天，取較早的。 */
+function fetchSince(cfg, now) {
+  const recent = Number(now) - Object.assign({}, C.DEFAULT_WINDOW, cfg.window).maxDays * DAY;
+  const season = C.seasonOf(now, cfg);
+  return season ? Math.min(recent, Date.parse(season.from + 'T00:00:00+08:00')) : recent;
+}
+
+/** 一個頻道從 since（毫秒）至今的上傳影片（含觀看數、可否嵌入、屬於哪些啦啦隊清單）。任何呼叫失敗就整個頻道丟錯。 */
+async function fetchChannel(api, channel, since) {
   const found = [];
-  // 上傳清單由新到舊；一頁裡出現超過 maxDays 的影片，就不再翻下一頁
+  // 上傳清單由新到舊；一頁裡出現早於 since 的影片，就不再翻下一頁
   for await (const items of pages(api, uploadsPlaylist(channel.channelId))) {
     let reachedOld = false;
     for (const it of items) {
       const publishedAt = publishedOf(it);
       if (!publishedAt) continue; // 私人或已刪除的影片沒有上架時間
-      if (ageDays(publishedAt, now) > maxDays) { reachedOld = true; continue; }
+      if (Date.parse(publishedAt) < since) { reachedOld = true; continue; }
       found.push({ id: videoIdOf(it), title: (it.snippet && it.snippet.title) || '', publishedAt });
     }
     if (reachedOld) break;
@@ -80,7 +85,8 @@ async function fetchChannel(api, channel, now, win) {
 
 /**
  * 舊資料＋這次每個頻道的結果（{channel, videos} 或 {channel, error}）→ 要不要寫入、寫什麼。純函數，不改動輸入。
- * 回傳 { write, data, errors }；data 為 { updatedAt, channels, videos, ranking }。
+ * 回傳 { write, data, errors }；data 為 { updatedAt, channels, videos, ranking }；
+ * 有設定 season 時另有 season（年份、起訖、是否球季中）、seasonRanking 與 teamChannels（各隊官方頻道）。
  */
 function merge(prev, results, cfg, now) {
   const nowIso = new Date(now).toISOString();
@@ -105,11 +111,19 @@ function merge(prev, results, cfg, now) {
     }
   }
   const nameOf = Object.fromEntries(results.map((r) => [r.channel.channelId, r.channel.name || r.channel.channelId]));
-  const ranking = C.buildRanking(videos, cfg, now).map((v) => ({
+  const row = (v) => ({
     id: v.id, channelId: v.channelId, channelName: nameOf[v.channelId] || v.channelId, team: v.team, title: v.title, publishedAt: v.publishedAt,
     views: v.views, dailyViews: v.dailyViews, embeddable: v.embeddable,
-  }));
-  return { write: true, data: { updatedAt: nowIso, channels, videos, ranking }, errors };
+  });
+  const data = { updatedAt: nowIso, channels, videos, ranking: C.buildRanking(videos, cfg, now).map(row) };
+  const season = C.seasonOf(now, cfg);
+  if (season) {
+    data.season = season;
+    data.seasonRanking = C.buildRanking(videos, cfg, now, season).map(row);
+    data.teamChannels = Object.fromEntries(cfg.channels.filter((c) => c.team)
+      .map((c) => [c.team, { name: c.name, url: 'https://www.youtube.com/channel/' + c.channelId }]));
+  }
+  return { write: true, data, errors };
 }
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
@@ -135,4 +149,4 @@ function parseRss(xml, n) {
   });
 }
 
-module.exports = { uploadsPlaylist, fetchChannel, merge, parseRss };
+module.exports = { uploadsPlaylist, fetchSince, fetchChannel, merge, parseRss };

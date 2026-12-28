@@ -4,7 +4,7 @@
  *
  * 頁面用法：
  *   <nav id="sitenav"></nav> ……內容…… <footer class="site" id="sitefooter"></footer>
- *   <script src="shared/site.js?v=9"></script>
+ *   <script src="shared/site.js?v=10"></script>
  *   子資料夾頁面（例如 dashboard/columns/）在 <body> 加 data-base="../"，導覽列與頁尾連結會自動加上前綴。
  *   需要顯示資料更新時間的頁面呼叫 VBGSite.setUpdated('2026-12-01T03:00:00Z')。
  */
@@ -25,7 +25,7 @@
     { file: 'index.html', label: '首頁' },
     { file: 'playoff.html', label: '季後賽機率' },
     { file: 'projection.html', label: '成績預測' },
-    { file: 'cheer.html', label: '啦啦隊影片排行' },
+    { file: 'cheer.html', label: '啦啦隊' },
     { file: 'listen.html', label: 'Podcast' },
     { file: 'columns/index.html', label: '專欄' },
     { file: 'games.html', label: '遊戲' },
@@ -153,9 +153,6 @@
       });
       inner.appendChild(tabs);
       nav.replaceChildren(inner);
-      // 手機選單可橫向捲動：把目前分頁捲進畫面（只捲選單，不動頁面）
-      const cur = tabs.querySelector('[aria-current]');
-      if (cur) tabs.scrollLeft = cur.offsetLeft - tabs.offsetLeft - (tabs.clientWidth - cur.offsetWidth) / 2;
     }
     document.querySelectorAll('.vbg-loader').forEach(fillLoader);
     wirePast();

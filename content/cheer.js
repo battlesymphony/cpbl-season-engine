@@ -8,6 +8,7 @@
  * - 成員名字放在設定檔 members（每年依各隊陣容更新）；聯盟頻道也用它分隊。
  * - 候選範圍：上架滿 minDays 天、且不超過 maxDays 天（兩端都含）。
  * - 排序：日均觀看＝觀看數 ÷ 上架天數（實際經過時間，不取整）；同分時總觀看多者在前，再同分依影片 ID。
+ * - 全季排行：設定檔 season 的 from～to（台北日期，兩端都含）上架的影片，依總觀看數排序。
  * - 中職官方頻道（team 為 null）的影片：標題含某隊啦啦隊名就分到該隊，否則歸聯盟類；聯盟類只出現在總榜。
  */
 (function (root, factory) {
@@ -71,12 +72,30 @@
     return n / d;
   }
 
-  /** 全部符合條件的影片，依日均觀看排好（不截斷，前端篩選隊伍後再取前 N 名）。不改動輸入。 */
-  function buildRanking(videos, cfg, now) {
+  /** 目前該看哪一季、是不是球季中。日期一律用台北時間；沒有設定 season 時回傳 null。 */
+  function seasonOf(now, cfg) {
+    const s = cfg.season;
+    if (!s) return null;
+    const today = new Date(Number(now) + 8 * 3600e3).toISOString().slice(0, 10);
+    const md = today.slice(5);
+    const year = Number(today.slice(0, 4)) - (md < s.liveFrom ? 1 : 0);
+    return { year, from: year + '-' + s.from, to: year + '-' + s.to, live: md >= s.liveFrom && md <= s.liveTo };
+  }
+
+  /** 是否在該季範圍內上架（台北日期，兩端都含）。 */
+  function inSeason(publishedAt, season) {
+    const t = Date.parse(publishedAt);
+    if (Number.isNaN(t)) return false;
+    const d = new Date(t + 8 * 3600e3).toISOString().slice(0, 10);
+    return d >= season.from && d <= season.to;
+  }
+
+  /** 全部符合條件的影片，依日均觀看排好（不截斷，前端篩選隊伍後再取前 N 名）。給 season 時改收該季影片。不改動輸入。 */
+  function buildRanking(videos, cfg, now, season) {
     const out = [];
     for (const video of videos || []) {
       const team = classify(video, cfg);
-      if (team === null || !inWindow(video.publishedAt, now, cfg.window)) continue;
+      if (team === null || !(season ? inSeason(video.publishedAt, season) : inWindow(video.publishedAt, now, cfg.window))) continue;
       out.push(Object.assign({}, video, {
         team,
         views: Number(video.views) || 0,
@@ -103,5 +122,5 @@
     return pool.slice(0, limit).map((r, i) => Object.assign({}, r, { rank: i + 1 }));
   }
 
-  return { LEAGUE, DEFAULT_WINDOW, DEFAULT_LIMIT, classify, inWindow, dailyViews, buildRanking, top };
+  return { LEAGUE, DEFAULT_WINDOW, DEFAULT_LIMIT, classify, inWindow, seasonOf, inSeason, dailyViews, buildRanking, top };
 });

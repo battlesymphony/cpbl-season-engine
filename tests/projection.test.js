@@ -40,7 +40,7 @@ test('結果檔｜預測值都落在自己的 80% 區間內，2026 個人成績�
 });
 
 test('頁面｜使用共用樣式、導覽列與頁尾，只讀計算結果檔', () => {
-  for (const s of ['shared/vbg.css', 'shared/site.js?v=9', 'id="sitenav"', 'id="sitefooter"', "fetch('data/projection.json'", 'id="preseason"']) assert.ok(html.includes(s), s);
+  for (const s of ['shared/vbg.css', 'shared/site.js?v=10', 'id="sitenav"', 'id="sitefooter"', "fetch('data/projection.json'", 'id="preseason"']) assert.ok(html.includes(s), s);
   assert.ok(!/\.csv/.test(html));
   assert.ok(!html.includes('尚未上線'), '正式頁不能留預覽標籤');
 });

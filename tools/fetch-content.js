@@ -60,7 +60,7 @@ async function updateCheer(cfg, key, now, errors) {
   const results = [];
   for (const channel of cfg.channels) {
     try {
-      results.push({ channel, videos: await F.fetchChannel(api, channel, now, cfg.window) });
+      results.push({ channel, videos: await F.fetchChannel(api, channel, F.fetchSince(cfg, now)) });
       console.log('✓', channel.name, results[results.length - 1].videos.length, '支影片');
     } catch (error) {
       results.push({ channel, error });
@@ -71,7 +71,7 @@ async function updateCheer(cfg, key, now, errors) {
   errors.push(...r.errors);
   if (!r.write) { errors.push('影片排行：全部頻道失敗，沒有覆蓋舊資料'); return; }
   writeJson(CHEER_FILE, r.data);
-  console.log('排行候選', r.data.ranking.length, '支 →', path.relative(ROOT, CHEER_FILE));
+  console.log('排行候選：近 90 天', r.data.ranking.length, '支、全季', (r.data.seasonRanking || []).length, '支 →', path.relative(ROOT, CHEER_FILE));
 }
 
 async function updateListen(cfg, now, errors) {

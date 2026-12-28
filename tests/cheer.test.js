@@ -200,3 +200,29 @@ test('總觀看排行｜不修改輸入陣列的順序', () => {
   C.top(RANKED, { sort: 'views' });
   assert.deepEqual(RANKED.map((r) => r.id), copy);
 });
+
+/* 輕度球迷改版第 1 項：休賽季改成全季排行（日期一律台北時間） */
+const SEASON = { from: '03-01', to: '11-30', liveFrom: '04-01', liveTo: '10-31' };
+const SEASON_TABLE = [
+  ['球季第一天的台北零點', '2026-03-31T16:00:00Z', 2026, true],
+  ['前一秒還是休賽季，看上一季', '2026-03-31T15:59:59Z', 2025, false],
+  ['10/31 仍是球季中', '2026-10-31T15:59:59Z', 2026, true],
+  ['11/1 起休賽季，看今年', '2026-10-31T16:00:00Z', 2026, false],
+  ['規格驗收日 2027-02-01，看 2026', '2027-02-01T00:00:00Z', 2026, false],
+];
+for (const [name, iso, year, live] of SEASON_TABLE) {
+  test('全季｜' + name, () => assert.deepEqual(C.seasonOf(Date.parse(iso), { season: SEASON }), { year, from: year + '-03-01', to: year + '-11-30', live }));
+}
+test('全季｜沒有設定 season 時回傳 null', () => assert.equal(C.seasonOf(NOW, CFG), null));
+test('全季｜起訖兩端都含，以台北日期判斷', () => {
+  const s = { from: '2026-03-01', to: '2026-11-30' };
+  assert.equal(C.inSeason('2026-02-28T16:00:00Z', s), true);   // 台北 03-01 00:00
+  assert.equal(C.inSeason('2026-02-28T15:59:59Z', s), false);  // 台北 02-28 23:59
+  assert.equal(C.inSeason('2026-11-30T15:59:59Z', s), true);   // 台北 11-30 23:59
+  assert.equal(C.inSeason('2026-11-30T16:00:00Z', s), false);  // 台北 12-01 00:00
+  assert.equal(C.inSeason('not-a-date', s), false);
+});
+test('真實設定｜有 season，且 MV 維持不列入（2026-12-28 決定）', () => {
+  assert.equal(C.seasonOf(Date.parse('2027-02-01T00:00:00Z'), REAL_CFG).year, 2026);
+  assert.equal(C.classify(v('mv', 'UC1tHuRanhZ8i4fEKSNhhNJQ', 'Uni Girls〈第一次心動〉Official MV'), REAL_CFG), null);
+});

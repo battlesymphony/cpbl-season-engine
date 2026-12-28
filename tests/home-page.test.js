@@ -47,3 +47,8 @@ test('排行設定｜缺標題、日期錯、非 https、Google 文件連結都�
   assert.throws(bad({ url: 'http://a.com' }), /網址/);
   assert.throws(bad({ url: 'https://docs.google.com/document/d/x' }), /網址/);
 });
+test('首頁｜五個入口：Podcast 與專欄在最前面，每個都有一句說明', () => {
+  const grid = renderHome(base()).split('class="entry-grid"')[1].split('</nav>')[0];
+  assert.deepEqual([...grid.matchAll(/class="entry" href="([^"]+)"/g)].map((m) => m[1]), ['listen.html', 'columns/index.html', 'cheer.html', 'games.html', 'playoff.html']);
+  assert.equal((grid.match(/<span class="caption">[^<]+<\/span>/g) || []).length, 5);
+});

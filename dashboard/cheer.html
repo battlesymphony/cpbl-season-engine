@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Noto+Sans+TC:wght@400;500;700&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="shared/vbg.css?v=5">
+<link rel="stylesheet" href="shared/vbg.css?v=6">
 <style>
   /* 共用的色彩、字型、導覽列與頁尾在 shared/vbg.css；這裡只放排行頁自己的版面 */
   header.page h1 { overflow-wrap: break-word; }
@@ -123,13 +123,13 @@
   <header class="page">
     <p class="eyebrow">中職生態系｜啦啦隊影片排行</p>
     <h1 id="headline">正在載入啦啦隊影片排行…</h1>
-    <p class="sub" id="subhead">依 7 個中職官方 YouTube 頻道近 90 天日均觀看排序。</p>
+    <p class="sub" id="subhead">依 7 個中職官方 YouTube 頻道的影片觀看數排序。</p>
   </header>
 
   <div class="vbg-loader" id="cheer-loading" data-text="正在載入影片排行…"></div>
 
   <div class="filters hidden" id="filters">
-    <div class="filter-bar" id="sort-bar" role="group" aria-label="排序方式"></div>
+    <div class="filter-bar" id="sort-bar" role="group" aria-label="排行範圍"></div>
     <div class="filter-bar" id="filter-bar" role="group" aria-label="隊伍篩選"></div>
   </div>
 
@@ -152,9 +152,12 @@
   </section>
 
   <div class="status-box hidden" id="empty-state" role="status">
-    <p>這隊近 90 天沒有符合條件的影片</p>
-    <p class="caption">候選條件為官方頻道上架 3～90 天的啦啦隊影片。</p>
-    <button type="button" class="btn primary" id="empty-reset">切回總榜</button>
+    <p id="empty-title"></p>
+    <p class="caption" id="empty-reason"></p>
+    <div class="filter-bar">
+      <a class="btn primary hidden" id="empty-channel" target="_blank" rel="noopener noreferrer"></a>
+      <button type="button" class="btn" id="empty-reset">切回總榜</button>
+    </div>
   </div>
 
   <div id="content" class="hidden">
@@ -163,7 +166,7 @@
         <h2 id="chart-title">日均觀看前 20 名</h2>
         <p class="caption" id="chart-sub">點擊任一橫條即可播放該影片</p>
       </div>
-      <p class="caption chart-note" id="chart-methodology">觀看數 ÷ 上傳天數，近 3～90 天上傳的影片</p>
+      <p class="caption chart-note" id="chart-methodology"></p>
       <div class="bar-chart" id="bar-chart"></div>
     </section>
 
@@ -177,29 +180,31 @@
   </div>
 
   <footer class="site" id="sitefooter">
-    <p class="caption">資料來源：7 個中職官方 YouTube 頻道（YouTube Data API），每日更新；日均觀看＝觀看數 ÷ 上架天數，只排上架 3～90 天的影片。</p>
+    <p class="caption">資料來源：7 個中職官方 YouTube 頻道（YouTube Data API），每日更新。全季排行依總觀看數；近 90 天排行只收上架 3～90 天的影片，日均觀看＝觀看數 ÷ 上架天數。</p>
   </footer>
 </main>
 
-<script src="shared/site.js?v=9"></script>
-<script src="../content/cheer.js?v=2"></script>
+<script src="shared/site.js?v=10"></script>
+<script src="../content/cheer.js?v=3"></script>
 <script>
 (function () {
   'use strict';
 
   const TEAMS = ['中信兄弟', '統一7-ELEVEn獅', '樂天桃猿', '富邦悍將', '味全龍', '台鋼雄鷹'];
-  const SORTS = [
-    { key: 'daily', label: '日均觀看' },
-    { key: 'views', label: '總觀看數' },
-  ];
-  const SORT_METHODOLOGY = {
-    daily: '觀看數 ÷ 上傳天數，近 3～90 天上傳的影片',
-    views: '目前累計觀看數，近 3～90 天上傳的影片；越早上傳越佔優勢',
+  // 三種排行：全季（總觀看）、近 90 天日均、近 90 天總觀看。全季的年份與起訖來自資料檔 season
+  const VIEWS = {
+    season: { label: () => season.year + ' 全季', scope: () => season.year + ' 全季', byViews: true, note: () => '目前累計觀看數，' + season.from + ' 至 ' + season.to + ' 上架的影片；越早上架越佔優勢' },
+    daily: { label: () => '近 90 天日均', scope: () => '近 90 天', byViews: false, note: () => '觀看數 ÷ 上架天數，上架 3～90 天的影片' },
+    views: { label: () => '近 90 天總觀看', scope: () => '近 90 天', byViews: true, note: () => '目前累計觀看數，上架 3～90 天的影片；越早上架越佔優勢' },
   };
   const FILE_PROTOCOL_MSG = '這個頁面要透過網頁伺服器開啟才讀得到資料。請在專案資料夾執行 python -m http.server 8765，再用瀏覽器開 http://localhost:8765/dashboard/cheer.html。';
   const $ = (id) => document.getElementById(id);
 
-  let allRanking = [];
+  let recentRanking = [];
+  let seasonRanking = [];
+  let season = null;
+  let teamChannels = {};
+  let defaultSort = 'daily'; // 休賽季為 'season'
   let currentTeam = '';
   let currentSort = 'daily';
   let playingId = null;
@@ -249,11 +254,15 @@
     return hit * mag;
   }
 
-  /** 從網址 hash 讀取隊伍篩選與排序方式（例如 #team=味全龍&sort=views） */
+  const isViewsSort = () => VIEWS[currentSort].byViews;
+  const currentPool = () => (currentSort === 'season' ? seasonRanking : recentRanking);
+  const validSort = (s) => (s === 'season' && !season) || !Object.prototype.hasOwnProperty.call(VIEWS, s) ? defaultSort : s;
+
+  /** 從網址 hash 讀取隊伍篩選與排行範圍（例如 #team=味全龍&sort=views） */
   function readStateFromHash() {
     const raw = (location.hash || '').replace(/^#/, '');
     let team = '';
-    let sort = 'daily';
+    let sort = defaultSort;
     if (!raw) return { team, sort };
     for (const part of raw.split('&')) {
       const idx = part.indexOf('=');
@@ -264,7 +273,7 @@
       try { decoded = decodeURIComponent(val).trim(); }
       catch (e) { decoded = val.trim(); }
       if (key === 'team') team = decoded;
-      else if (key === 'sort') sort = decoded === 'views' ? 'views' : 'daily';
+      else if (key === 'sort') sort = validSort(decoded);
     }
     return { team, sort };
   }
@@ -272,7 +281,7 @@
   function writeStateToHash(team, sort) {
     const parts = [];
     if (team) parts.push('team=' + encodeURIComponent(team));
-    if (sort === 'views') parts.push('sort=views');
+    if (sort !== defaultSort) parts.push('sort=' + sort);
     const targetHash = parts.length ? '#' + parts.join('&') : '';
     const nextUrl = targetHash || (location.pathname + location.search);
     try {
@@ -292,14 +301,14 @@
 
   function renderSortButtons() {
     const bar = $('sort-bar');
-    bar.replaceChildren(...SORTS.map((it) => {
-      const active = currentSort === it.key;
+    bar.replaceChildren(...Object.keys(VIEWS).filter((key) => key !== 'season' || season).map((key) => {
+      const active = currentSort === key;
       const btn = h('button', {
         type: 'button',
         class: 'btn filter-btn' + (active ? ' primary' : ''),
         'aria-pressed': active ? 'true' : 'false',
-      }, it.label);
-      btn.addEventListener('click', () => selectSort(it.key));
+      }, VIEWS[key].label());
+      btn.addEventListener('click', () => selectSort(key));
       return btn;
     }));
   }
@@ -320,7 +329,7 @@
   }
 
   function selectSort(sort) {
-    const next = sort === 'views' ? 'views' : 'daily';
+    const next = validSort(sort);
     if (next === currentSort) return;
     currentSort = next;
     writeStateToHash(currentTeam, currentSort);
@@ -361,7 +370,7 @@
     $('player-title').setAttribute('title', item.title || '');
 
     const meta = $('player-meta');
-    if (currentSort === 'views') {
+    if (isViewsSort()) {
       meta.replaceChildren(
         document.createTextNode((item.channelName || item.team || '官方頻道') + ' · ' + fmtDate(item.publishedAt) + ' 上架 · 總觀看 '),
         h('span', { class: 'mono' }, fmtInt(item.views)),
@@ -394,7 +403,7 @@
   }
 
   function renderChart(list) {
-    const isViews = currentSort === 'views';
+    const isViews = isViewsSort();
     const metricOf = (r) => Number(isViews ? r.views : r.dailyViews) || 0;
     const unitLabel = isViews ? '總觀看' : '日均觀看';
     const maxVal = list.reduce((m, r) => Math.max(m, metricOf(r)), 0);
@@ -445,7 +454,7 @@
   }
 
   function renderList(list) {
-    const isViews = currentSort === 'views';
+    const isViews = isViewsSort();
     const ol = $('rank-list');
     ol.replaceChildren(...list.map((item) => {
       const canEmbed = item.embeddable !== false;
@@ -503,21 +512,31 @@
   function render() {
     renderSortButtons();
     renderFilters();
-    const isViews = currentSort === 'views';
+    const isViews = isViewsSort();
     const sortLabel = isViews ? '總觀看數' : '日均觀看';
     const sortDesc = isViews ? '總觀看數' : '日均觀看（觀看數 ÷ 上架天數）';
+    const scope = VIEWS[currentSort].scope();
+    const pool = currentPool();
     const list = window.CheerRank.top(
-      allRanking,
+      pool,
       isViews ? { team: currentTeam, sort: 'views' } : (currentTeam ? { team: currentTeam } : {})
     );
-    const totalAll = allRanking.length;
+    const totalAll = pool.length;
 
     if (list.length === 0) {
       $('headline').textContent = currentTeam
-        ? currentTeam + '近 90 天沒有符合條件的影片'
-        : '近 90 天沒有符合條件的啦啦隊影片';
-      $('subhead').textContent = '近 90 天候選共 ' + totalAll + ' 支影片；排序依據為' + sortDesc + '。';
+        ? currentTeam + ' ' + scope + '沒有符合條件的影片'
+        : scope + '沒有符合條件的啦啦隊影片';
+      $('subhead').textContent = scope + '候選共 ' + totalAll + ' 支影片；排序依據為' + sortDesc + '。';
       $('content').classList.add('hidden');
+      const ch = teamChannels[currentTeam];
+      $('empty-title').textContent = (currentTeam ? '這隊 ' : '') + scope + '沒有符合條件的影片';
+      $('empty-reason').textContent = '本榜只收官方頻道上架、標題寫明中場舞、開場舞等表演的啦啦隊影片，花絮、Vlog 和 MV 不列入。' + (ch ? '這隊的其他影片可以到官方頻道看。' : '');
+      $('empty-channel').classList.toggle('hidden', !ch);
+      if (ch) {
+        $('empty-channel').setAttribute('href', ch.url);
+        $('empty-channel').textContent = '到 ' + ch.name + ' 看影片 ↗';
+      }
       $('empty-reset').classList.toggle('hidden', !currentTeam);
       $('empty-state').classList.remove('hidden');
       return;
@@ -526,20 +545,20 @@
     $('empty-state').classList.add('hidden');
     $('content').classList.remove('hidden');
     $('chart-section').setAttribute('aria-label', isViews ? '總觀看數橫條圖' : '日均觀看橫條圖');
-    $('chart-methodology').textContent = SORT_METHODOLOGY[currentSort];
+    $('chart-methodology').textContent = VIEWS[currentSort].note();
 
     const top1 = list[0];
     if (currentTeam) {
-      const teamAllCount = window.CheerRank.top(allRanking, { team: currentTeam, limit: totalAll || 1 }).length;
-      $('headline').textContent = currentTeam + '近 90 天最熱門：〈' + top1.title + '〉';
-      $('subhead').textContent = '近 90 天候選共 ' + totalAll + ' 支，其中 ' + currentTeam + ' ' + teamAllCount + ' 支；以下依' + sortDesc + '排前 ' + list.length + ' 名。';
-      $('chart-title').textContent = currentTeam + '｜' + sortLabel + '前 ' + list.length + ' 名';
+      const teamAllCount = window.CheerRank.top(pool, { team: currentTeam, limit: totalAll || 1 }).length;
+      $('headline').textContent = currentTeam + ' ' + scope + (isViews ? '觀看最多' : '最熱門') + '：〈' + top1.title + '〉';
+      $('subhead').textContent = scope + '候選共 ' + totalAll + ' 支，其中 ' + currentTeam + ' ' + teamAllCount + ' 支；以下依' + sortDesc + '排前 ' + list.length + ' 名。';
+      $('chart-title').textContent = currentTeam + '｜' + scope + sortLabel + '前 ' + list.length + ' 名';
       $('list-title').textContent = currentTeam + '｜影片榜單（前 ' + list.length + ' 名）';
     } else {
       const leadTeam = top1.team ? top1.team : '';
-      $('headline').textContent = '近 90 天最熱門：' + leadTeam + '〈' + top1.title + '〉';
-      $('subhead').textContent = '近 90 天官方頻道候選共 ' + totalAll + ' 支影片；以下依' + sortDesc + '排總榜前 ' + list.length + ' 名。';
-      $('chart-title').textContent = '總榜｜' + sortLabel + '前 ' + list.length + ' 名';
+      $('headline').textContent = scope + (isViews ? '觀看最多：' : '最熱門：') + leadTeam + '〈' + top1.title + '〉';
+      $('subhead').textContent = scope + '官方頻道候選共 ' + totalAll + ' 支影片；以下依' + sortDesc + '排總榜前 ' + list.length + ' 名。';
+      $('chart-title').textContent = '總榜｜' + scope + sortLabel + '前 ' + list.length + ' 名';
       $('list-title').textContent = '總榜｜影片榜單（前 ' + list.length + ' 名）';
     }
 
@@ -570,7 +589,7 @@
       if (next.team !== currentTeam || next.sort !== currentSort) {
         currentTeam = next.team;
         currentSort = next.sort;
-        if (allRanking.length > 0 || !$('filters').classList.contains('hidden')) render();
+        if (!$('filters').classList.contains('hidden')) render();
       }
     }
     window.addEventListener('hashchange', syncFromHash);
@@ -597,7 +616,14 @@
         throw new Error('data/cheer.json 格式錯誤（缺少 ranking 陣列）。');
       }
 
-      allRanking = data.ranking;
+      recentRanking = data.ranking;
+      // 舊資料檔沒有全季排行時，只顯示近 90 天
+      if (data.season && Array.isArray(data.seasonRanking)) {
+        season = data.season;
+        seasonRanking = data.seasonRanking;
+        if (!season.live) defaultSort = 'season';
+      }
+      teamChannels = data.teamChannels || {};
       const initState = readStateFromHash();
       currentTeam = initState.team;
       currentSort = initState.sort;

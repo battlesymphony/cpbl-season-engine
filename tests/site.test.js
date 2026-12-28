@@ -19,7 +19,7 @@ for (const [name, iso, stale, text] of FRESH_TABLE) {
 
 test('導覽列｜八個分頁，順序與名稱固定（專欄規格書 W06、W15）', () => {
   assert.deepEqual(S.PAGES.map((p) => [p.file, p.label]), [
-    ['index.html', '首頁'], ['playoff.html', '季後賽機率'], ['projection.html', '成績預測'], ['cheer.html', '啦啦隊影片排行'], ['listen.html', 'Podcast'],
+    ['index.html', '首頁'], ['playoff.html', '季後賽機率'], ['projection.html', '成績預測'], ['cheer.html', '啦啦隊'], ['listen.html', 'Podcast'],
     ['columns/index.html', '專欄'], ['games.html', '遊戲'], ['about.html', '關於我們']]);
 });
 
@@ -41,7 +41,7 @@ test('導覽列｜連結加上頁面的 data-base 前綴，並標示目前分頁
     { href: '../index.html', label: '首頁', current: false },
     { href: '../playoff.html', label: '季後賽機率', current: false },
     { href: '../projection.html', label: '成績預測', current: false },
-    { href: '../cheer.html', label: '啦啦隊影片排行', current: false },
+    { href: '../cheer.html', label: '啦啦隊', current: false },
     { href: '../listen.html', label: 'Podcast', current: false },
     { href: '../columns/index.html', label: '專欄', current: true },
     { href: '../games.html', label: '遊戲', current: false },

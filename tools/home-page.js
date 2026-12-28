@@ -1,6 +1,6 @@
 'use strict';
 /*
- * 首頁 dashboard/index.html：開頭介紹 → 兩張入口卡 → 最新單集 → 最新文章 → 近一年最多人聽 → 近一年熱門文章。
+ * 首頁 dashboard/index.html：開頭介紹 → 五張入口卡 → 最新單集 → 最新文章 → 近一年最多人聽 → 近一年熱門文章。
  * 純函數，不讀檔；建置時由 build-site.js 傳入資料。排行名單在 config/popular.json，沒有名單的區塊不輸出。
  */
 const { escHtml, venueLogo, findMirror } = require('./column-pages.js');
@@ -122,8 +122,8 @@ function renderHome({ siteUrl, cols, past, episodes, platforms, popular, now }) 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Noto+Sans+TC:wght@400;500;700&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="shared/vbg.css?v=5">
-<link rel="stylesheet" href="shared/home.css?v=2">
+<link rel="stylesheet" href="shared/vbg.css?v=6">
+<link rel="stylesheet" href="shared/home.css?v=3">
 </head>
 <body>
 <nav id="sitenav"></nav>
@@ -136,11 +136,14 @@ function renderHome({ siteUrl, cols, past, episodes, platforms, popular, now }) 
 <nav class="entry-grid" aria-label="從哪裡開始">
 <a class="entry" href="listen.html"><b>聽 Podcast</b><span class="caption">每週五更新</span></a>
 <a class="entry" href="columns/index.html"><b>讀專欄</b><span class="caption">共 ${total} 篇</span></a>
+<a class="entry" href="cheer.html"><b>啦啦隊</b><span class="caption">哪支舞最多人看</span></a>
+<a class="entry" href="games.html"><b>玩遊戲</b><span class="caption">換你當總教練</span></a>
+<a class="entry" href="playoff.html"><b>季後賽機率</b><span class="caption">各隊晉級機會</span></a>
 </nav>
 ${blocks.join('\n')}
 <footer class="site" id="sitefooter"></footer>
 </main>
-<script src="shared/site.js?v=9"></script>
+<script src="shared/site.js?v=10"></script>
 </body>
 </html>
 `;

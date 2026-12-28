@@ -89,13 +89,13 @@ test('文章頁｜訂閱區塊：現階段放 RSS', () => {
 
 test('文章頁｜共用樣式、導覽列、頁尾與唯一的一支程式', () => {
   const h = renderArticle(A, CTX);
-  assert.ok(h.includes('<link rel="stylesheet" href="../shared/vbg.css?v=5">'));
+  assert.ok(h.includes('<link rel="stylesheet" href="../shared/vbg.css?v=6">'));
   assert.ok(h.includes('<link rel="stylesheet" href="../shared/column.css?v=2">'));
   assert.ok(h.includes('<body data-base="../">'));
   assert.ok(h.includes('<nav id="sitenav"></nav>'));
   assert.ok(h.includes('<footer class="site" id="sitefooter"></footer>'));
   assert.equal(count(h, /<script/g), 1);
-  assert.ok(h.includes('<script src="../shared/site.js?v=9"></script>'));
+  assert.ok(h.includes('<script src="../shared/site.js?v=10"></script>'));
   assert.ok(h.includes('<meta name="viewport" content="width=device-width, initial-scale=1">'));
 });
 
@@ -128,7 +128,7 @@ test('列表｜頁面標題、分享預覽、訂閱區塊、共用樣式與程�
   assert.ok(h.includes('id="subscribe"'));
   assert.ok(h.includes('<body data-base="../">'));
   assert.equal(count(h, /<script/g), 1);
-  assert.ok(h.includes('<script src="../shared/site.js?v=9"></script>'));
+  assert.ok(h.includes('<script src="../shared/site.js?v=10"></script>'));
 });
 
 // ---------- feed.xml ----------

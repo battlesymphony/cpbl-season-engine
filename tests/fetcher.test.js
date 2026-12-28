@@ -62,7 +62,7 @@ test('抓取｜依上架日分頁往回抓，超過 90 天就停，不多花配�
     ] },
     stats: { a1: { views: 500 }, a2: { views: 10 }, a3: { views: 900, embeddable: false } },
   });
-  const vids = await F.fetchChannel(api, CFG.channels[0], NOW, CFG.window);
+  const vids = await F.fetchChannel(api, CFG.channels[0], F.fetchSince(CFG, NOW));
   assert.deepEqual(vids.map((x) => x.id), ['a1', 'a2', 'a3']);
   assert.equal(api.calls.filter((c) => c.endpoint === 'playlistItems').length, 2, '第 2 頁看到 100 天的影片就停，不抓第 3 頁');
   assert.deepEqual(vids[2], { id: 'a3', channelId: 'UC_A', title: '甲女孩', publishedAt: ago(80), views: 900, embeddable: false, playlists: [] });
@@ -72,7 +72,7 @@ test('抓取｜觀看數查詢每 50 支一批', async () => {
   const list = Array.from({ length: 60 }, (_, i) => ({ id: 'v' + i, title: 't', publishedAt: ago(10) }));
   const stats = Object.fromEntries(list.map((x) => [x.id, { views: 1 }]));
   const api = fakeApi({ uploads: { UC_A: list }, stats, pageSize: 50 });
-  const vids = await F.fetchChannel(api, CFG.channels[0], NOW, CFG.window);
+  const vids = await F.fetchChannel(api, CFG.channels[0], F.fetchSince(CFG, NOW));
   assert.equal(vids.length, 60);
   assert.equal(api.calls.filter((c) => c.endpoint === 'videos').length, 2);
 });
@@ -83,7 +83,7 @@ test('抓取｜頻道有啦啦隊播放清單時，標記影片屬於哪些清�
     playlists: { PL_B_CHEER: ['b1', 'old_video'] },
     stats: { b1: { views: 1 }, b2: { views: 1 } },
   });
-  const vids = await F.fetchChannel(api, CFG.channels[1], NOW, CFG.window);
+  const vids = await F.fetchChannel(api, CFG.channels[1], F.fetchSince(CFG, NOW));
   assert.deepEqual(vids.map((x) => [x.id, x.playlists]), [['b1', ['PL_B_CHEER']], ['b2', []]]);
 });
 
@@ -163,4 +163,22 @@ test('RSS｜解析最新幾集：標題（含 CDATA）、連結、日期', () =>
 test('RSS｜內容不是 RSS 或沒有任何一集：丟錯（呼叫端沿用舊清單並通知）', () => {
   assert.throws(() => F.parseRss('<html>503</html>', 5), /RSS/);
   assert.throws(() => F.parseRss('<rss><channel></channel></rss>', 5), /RSS/);
+});
+
+/* 輕度球迷改版第 1 項：全季排行 */
+const CFG_S = Object.assign({}, CFG, { season: { from: '03-01', to: '11-30', liveFrom: '04-01', liveTo: '10-31' } });
+const FEB = Date.parse('2027-02-01T00:00:00Z');
+test('全季｜往回抓到該季第一天；球季初不到 90 天時仍抓滿 90 天', () => {
+  assert.equal(F.fetchSince(CFG_S, FEB), Date.parse('2026-03-01T00:00:00+08:00'));
+  const apr = Date.parse('2027-04-10T00:00:00Z');
+  assert.equal(F.fetchSince(CFG_S, apr), apr - 90 * DAY);
+  assert.equal(F.fetchSince(CFG, NOW), NOW - 90 * DAY);
+});
+test('全季｜2027-02-01 近 90 天沒有影片時，全季排行仍有內容', () => {
+  const videos = [Object.assign({}, newA, { publishedAt: '2026-05-01T00:00:00Z' }), Object.assign({}, newA, { id: 'dec', publishedAt: '2026-10-20T00:00:00Z', views: 50 })];
+  const r = F.merge(null, [{ channel: CFG.channels[0], videos }, { channel: CFG.channels[1], videos: [] }], CFG_S, FEB);
+  assert.deepEqual(r.data.ranking, []);
+  assert.deepEqual(r.data.seasonRanking.map((x) => x.id).sort(), ['dec', 'newA']);
+  assert.deepEqual(r.data.season, { year: 2026, from: '2026-03-01', to: '2026-11-30', live: false });
+  assert.equal(r.data.teamChannels['乙隊'].url, 'https://www.youtube.com/channel/UC_B'); // 沒有影片的隊也有官方頻道連結
 });

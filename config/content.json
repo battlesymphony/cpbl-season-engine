@@ -4,6 +4,13 @@
     "minDays": 3,
     "maxDays": 90
   },
+  "season": {
+    "_說明": "全季排行：收 from～to 上架的影片，依總觀看數排序。台北日期在 liveFrom～liveTo 之間算球季中，頁面預設顯示近 90 天；其餘時間算休賽季，預設顯示最近一季的全季排行。",
+    "from": "03-01",
+    "to": "11-30",
+    "liveFrom": "04-01",
+    "liveTo": "10-31"
+  },
   "channels": [
     {
       "channelId": "UCMNRAapvcYtQks_QmfiTGkA",
