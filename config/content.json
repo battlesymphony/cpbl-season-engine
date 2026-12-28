@@ -149,7 +149,15 @@
     ]
   },
   "exclude": {
-    "videoIds": [],
+    "_videoIds說明": "2026-12-28 逐支檢查全季標題後排除，都不是啦啦隊的表演：鳳山高中、雄女、北一女、遠雄海洋公園、一步工作室的演出，以及 Frankie、Bonnie 與利特、始源熱舞。",
+    "videoIds": [
+      "qAePtc2Lx9c",
+      "NsmS86fM8kc",
+      "hlPYoyhlc7c",
+      "SPCJvOm4mDU",
+      "rLy0GIxPz8g",
+      "26rTOskf6QA"
+    ],
     "titleKeywords": [
       "全場精華",
       "應援歌曲",
@@ -163,7 +171,14 @@
       "開箱",
       "主視覺",
       "徵選",
-      "祝福"
+      "祝福",
+      "MVP",
+      "好球",
+      "檢定",
+      "下午茶",
+      "小遊戲",
+      "接力賽",
+      "即將在"
     ]
   },
   "include": {

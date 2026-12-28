@@ -226,3 +226,20 @@ test('真實設定｜有 season，且 MV 維持不列入（2026-12-28 決定）'
   assert.equal(C.seasonOf(Date.parse('2027-02-01T00:00:00Z'), REAL_CFG).year, 2026);
   assert.equal(C.classify(v('mv', 'UC1tHuRanhZ8i4fEKSNhhNJQ', 'Uni Girls〈第一次心動〉Official MV'), REAL_CFG), null);
 });
+
+/* 2026-12-28：逐支檢查全季 335 支標題後，排除不是啦啦隊表演的影片；標題與編號都是真實資料 */
+const CH = { 中: 'UCMNRAapvcYtQks_QmfiTGkA', 統: 'UC1tHuRanhZ8i4fEKSNhhNJQ', 味: 'UCz7KmzFeewFNZDVoRdM5I_Q', 鋼: 'UCVBlrH9PZRWtgrfcrjmXZMA', 富: 'UCRMJiV43bd2w-g9olgC7zhA' };
+const MISFIT_TABLE = [
+  ['球員受訪', 'iO9_s3Y1AuE', '統', '【MVP英雄訪問】5/3 傑楷和慶Baby一起熱舞啦～｜統一獅 Uni Lions', null],
+  ['開球', 'b-Q5RPT-ma0', '統', '【賽前直擊】8/15 UG女孩主題日重大登場！UniGirls隊長 Maggie為今天的比賽開出精彩的好球！', null],
+  ['韓文檢定', '5z_SEfEtFS0', '味', '韓籍啦啦隊挑戰韓文檢定 金娜妍與權喜原～韓文檢定比跳舞還難！', null],
+  ['中場小遊戲', 'HGCo5CWL2LA', '中', '【易遊網爪嗨賴】09/06 金渡兒中場小遊戲，擔任關主與觀眾PK互動。', null],
+  ['活動預告', 'bg_1W4ucC90', '中', 'Passion Sisters 飛行嘉賓的SAYA，即將在本週末《前進洲際》登場！', null],
+  ['學校熱舞社（用編號排除）', 'qAePtc2Lx9c', '鋼', '【9/7賽前】開場表演：鳳山高中 流行熱舞社', null],
+  ['保留：有開場表演也有開球儀式', 'fmH3mN4xS-o', '鋼', '【7/26賽前】Wing Stars 開場表演〈La La La〉、開球儀式', '台鋼雄鷹'],
+  ['保留：中場表演加問答', 'x7CmLxaqrJo', '中', '【易遊網爪嗨賴】09/10 Passion Sisters精彩的中場表演和有趣的中場問答互動。', '中信兄弟'],
+  ['保留：中學主題日的中場舞', 'n-NvkcK-Now', '富', '09/05 悍將中學第二天 中場舞還是由校花候選人 #李珠珢 帶來精彩表演！', '富邦悍將'],
+];
+for (const [name, id, ch, title, want] of MISFIT_TABLE) {
+  test('誤收檢查｜' + name, () => assert.equal(C.classify(v(id, CH[ch], title), REAL_CFG), want));
+}
