@@ -90,7 +90,7 @@ test('文章頁｜訂閱區塊：現階段放 RSS', () => {
 test('文章頁｜共用樣式、導覽列、頁尾與唯一的一支程式', () => {
   const h = renderArticle(A, CTX);
   assert.ok(h.includes('<link rel="stylesheet" href="../shared/vbg.css?v=6">'));
-  assert.ok(h.includes('<link rel="stylesheet" href="../shared/column.css?v=2">'));
+  assert.ok(h.includes('<link rel="stylesheet" href="../shared/column.css?v=3">'));
   assert.ok(h.includes('<body data-base="../">'));
   assert.ok(h.includes('<nav id="sitenav"></nav>'));
   assert.ok(h.includes('<footer class="site" id="sitefooter"></footer>'));
@@ -269,4 +269,11 @@ test('文章頁｜開頭與結尾各有一個回上一頁，沒有上一頁時�
   const h = renderArticle(A, CTX);
   assert.equal((h.match(/<a class="btn back-link" href="index\.html">← 回上一頁<\/a>/g) || []).length, 2);
   assert.ok(h.indexOf('back-link') < h.indexOf('<h1>') && h.lastIndexOf('back-link') > h.indexOf('article-end'));
+});
+
+test('文章頁｜三句話看懂放在標題與內文之間、有轉義；舊文章不出現', () => {
+  const h = renderArticle({ ...A, brief: { question: '誰<強>？', answer: '投手。', why: '好懂。' } }, CTX);
+  const at = ['</header>', 'class="brief"', '誰&lt;強&gt;？', 'class="article-body"'].map((x) => h.indexOf(x));
+  assert.ok(at.every((x, i) => x > 0 && (i === 0 || x > at[i - 1])));
+  assert.ok(!renderArticle(A, CTX).includes('class="brief"'));
 });

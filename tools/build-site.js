@@ -76,7 +76,7 @@ function build(outDir = DEFAULT_OUT, opts = {}) {
 
   const imageSet = new Set();
   for (const col of cols) {
-    for (const src of col.images) {
+    for (const src of col.images.concat(col.portraits)) {
       imageSet.add(src);
     }
   }

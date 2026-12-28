@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { parseFrontMatter, validateMeta, markdownToHtml, loadColumns } = require('../tools/column.js');
+const { NEW_RULES_FROM, addTermNotes, parseFrontMatter, validateMeta, markdownToHtml, loadColumns } = require('../tools/column.js');
 
 const md = (src) => markdownToHtml(src, { file: 'a.md', lineOffset: 0 }).html;
 const mdErr = (src, re) => assert.throws(() => markdownToHtml(src, { file: 'a.md', lineOffset: 0 }), re);
@@ -126,7 +126,7 @@ test('文章資訊｜沒有開頭的 --- 區塊就失敗', () => {
 
 test('文章資訊｜補預設值、標籤拆成陣列（逗號或頓號）', () => {
   const m = validateMeta({ title: 'T', date: '2026-12-10', tags: 'ABS、裁判, 數據', summary: 'S', slug: '2026-12-10-abs' }, 'a.md');
-  assert.deepEqual(m, { title: 'T', date: '2026-12-10', author: 'Michael', tags: ['ABS', '裁判', '數據'], summary: 'S', slug: '2026-12-10-abs', draft: false });
+  assert.deepEqual(m, { title: 'T', date: '2026-12-10', author: 'Michael', tags: ['ABS', '裁判', '數據'], summary: 'S', slug: '2026-12-10-abs', draft: false, brief: null, explained: [] });
   assert.equal(validateMeta({ title: 'T', date: '2026-12-10', tags: 'a, b', summary: 'S', slug: '2026-12-10-x', draft: 'true' }, 'a.md').draft, true);
 });
 
@@ -211,4 +211,58 @@ test('資料夾｜資料夾不存在或沒有原稿時回傳空陣列', () => {
 test('資料夾｜檔案開頭有 BOM、CRLF 換行也能讀', () => {
   const dir = makeDir({ 'a.md': '﻿' + article('2026-12-10-x', '2026-12-10').replace(/\n/g, '\r\n') });
   assert.equal(loadColumns(dir)[0].html, '<p>內文</p>');
+});
+
+// ---------- 輕度球迷改版第 4 項：三句話看懂、名詞白話 ----------
+const META = (o) => Object.assign({ title: 'T', date: '2026-12-29', tags: 'a, b', summary: 'S', slug: '2026-12-29-x',
+  question: '冠軍靠投還是靠打？', answer: '多半靠先發投手。', why: '下次看季後賽就知道先看誰。' }, o);
+
+test('三句話｜12/29 起必填，之前的文章可以不填', () => {
+  assert.equal(NEW_RULES_FROM, '2026-12-29');
+  assert.deepEqual(validateMeta(META(), 'a.md').brief, { question: '冠軍靠投還是靠打？', answer: '多半靠先發投手。', why: '下次看季後賽就知道先看誰。' });
+  assert.throws(() => validateMeta(META({ question: '', answer: '', why: '' }), 'a.md'), /a\.md.*question、answer、why/);
+  const old = { date: '2026-12-28', slug: '2026-12-28-x' };
+  assert.equal(validateMeta(META({ ...old, question: '', answer: '', why: '' }), 'a.md').brief, null);
+  assert.throws(() => validateMeta(META({ ...old, why: '' }), 'a.md'), /why/, '只填一部分一律擋下');
+});
+test('三句話｜不可用英文縮寫；一般英文名字可以', () => {
+  for (const bad of ['OPS+ 很高', '看 wRC+', 'BIP% 是什麼', '每場 K/9']) assert.throws(() => validateMeta(META({ answer: bad }), 'a.md'), /英文縮寫/, bad);
+  assert.ok(validateMeta(META({ answer: '答案跟 Michael 猜的一樣。' }), 'a.md').brief);
+});
+
+const TERMS = { 'OPS+': '打擊綜合', OPS: '整體火力', 'K%': '三振率' };
+test('名詞白話｜只在第一次出現的段落後補一次，OPS 與 OPS+ 分開算', () => {
+  assert.deepEqual(addTermNotes(['<p>先看 OPS+ 與 OPS+</p>', '<p>再看 OPS+</p>', '<p>OPS 呢</p>'], TERMS), [
+    '<p>先看 OPS+ 與 OPS+</p>', '<aside class="term-notes" aria-label="名詞說明"><p><b>OPS+</b>：打擊綜合</p></aside>',
+    '<p>再看 OPS+</p>', '<p>OPS 呢</p>', '<aside class="term-notes" aria-label="名詞說明"><p><b>OPS</b>：整體火力</p></aside>']);
+});
+test('名詞白話｜標題裡的延到下一段後；替代文字、網址、更長的字不算；explained 不補', () => {
+  const out = addTermNotes(['<h2>K% 怎麼看</h2>', '<p>內文</p>'], TERMS);
+  assert.ok(out[1] === '<p>內文</p>' && out[2].includes('三振率'));
+  assert.equal(addTermNotes(['<figure><img src="images/OPS.png" alt="OPS"></figure>', '<p>BOPS</p>'], TERMS).length, 2);
+  assert.equal(addTermNotes(['<p>OPS+</p>'], TERMS, ['OPS+']).length, 1);
+});
+
+// ---------- 第 5 項：圖表直式版 ----------
+const png = (w, h) => { const b = Buffer.alloc(24); b.write('\x89PNG', 0, 'latin1'); b.writeUInt32BE(w, 16); b.writeUInt32BE(h, 20); return b; };
+function site(date, files) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'col-m-'));
+  fs.mkdirSync(path.join(dir, 'images'));
+  for (const [n, b] of Object.entries(files)) fs.writeFileSync(path.join(dir, 'images', n), b);
+  fs.writeFileSync(path.join(dir, 'a.md'), `---\ntitle: T\ndate: ${date}\ntags: a, b\nsummary: S\nslug: ${date}-x\nquestion: 問\nanswer: 答\nwhy: 因\n---\n\n看 OPS+\n\n![圖](images/a.png)\n`);
+  return dir;
+}
+test('直式圖｜有 -m 檔時手機換直式、電腦仍是橫式', () => {
+  const [col] = loadColumns(site('2026-12-29', { 'a.png': png(1600, 900), 'a-m.png': png(1080, 1600) }));
+  assert.ok(col.html.includes('<figure><picture><source media="(max-width: 640px)" srcset="images/a-m.png"><img src="images/a.png" alt="圖" loading="lazy"></picture></figure>'));
+  assert.deepEqual([col.images, col.portraits], [['images/a.png'], ['images/a-m.png']]);
+  assert.ok(col.html.includes('class="term-notes"'));
+});
+test('直式圖｜直式檔不是直的就擋下；新文章缺直式版只提醒；舊文章不提醒也不補名詞', () => {
+  assert.throws(() => loadColumns(site('2026-12-29', { 'a.png': png(1600, 900), 'a-m.png': png(1600, 900) })), /高大於寬/);
+  const w = [];
+  loadColumns(site('2026-12-29', { 'a.png': png(1600, 900) }), { warn: (m) => w.push(m) });
+  assert.ok(w.length === 1 && w[0].includes('images/a-m.png'));
+  const [old] = loadColumns(site('2026-12-28', { 'a.png': png(1600, 900) }), { warn: (m) => w.push(m) });
+  assert.ok(w.length === 1 && !old.html.includes('term-notes') && !old.html.includes('<picture>'));
 });

@@ -79,7 +79,7 @@ function renderGames(games) {
     '<title>遊戲｜VBG 中職生態系</title>',
     `<meta name="description" content="${lead}">`,
     '<link rel="stylesheet" href="shared/vbg.css?v=6">',
-    '<link rel="stylesheet" href="shared/column.css?v=2">',
+    '<link rel="stylesheet" href="shared/column.css?v=3">',
     '</head>',
     '<body>',
     '<nav id="sitenav"></nav>',

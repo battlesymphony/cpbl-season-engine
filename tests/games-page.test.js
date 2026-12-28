@@ -83,7 +83,7 @@ test('頁面｜骨架：標題、共用樣式、導覽列、頁尾、唯一一�
   assert.ok(h.includes('<title>遊戲｜VBG 中職生態系</title>'));
   assert.ok(h.includes('<h1>遊戲</h1>'));
   assert.ok(h.includes('<link rel="stylesheet" href="shared/vbg.css?v=6">'));
-  assert.ok(h.includes('<link rel="stylesheet" href="shared/column.css?v=2">'));
+  assert.ok(h.includes('<link rel="stylesheet" href="shared/column.css?v=3">'));
   assert.ok(h.includes('<body>'));
   assert.ok(h.includes('<nav id="sitenav"></nav>'));
   assert.ok(h.includes('<footer class="site" id="sitefooter"></footer>'));

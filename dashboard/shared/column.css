@@ -66,6 +66,59 @@ a:focus-visible {
   background: transparent;
 }
 
+/* 三句話看懂：標題下方的摘要框 */
+.brief {
+  margin: 0 0 var(--s4);
+  padding: var(--s2) var(--s3) var(--s3);
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+  background: var(--surface-tint);
+}
+
+.brief h2 {
+  margin: 0 0 var(--s1);
+  font: 700 20px/28px var(--display);
+}
+
+.brief dl {
+  margin: 0;
+}
+
+.brief dt {
+  margin-top: var(--s2);
+  font: 700 13px/20px var(--sans);
+  color: var(--red-text);
+}
+
+.brief dt:first-child {
+  margin-top: 0;
+}
+
+.brief dd {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+/* 名詞白話：第一次出現的段落下方 */
+.article-body .term-notes {
+  margin: calc(-1 * var(--s1)) 0 var(--s3);
+  padding-left: var(--s2);
+  border-left: 3px solid var(--bat-peach);
+}
+
+.article-body .term-notes p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--ink-muted);
+}
+
+.article-body .term-notes b {
+  color: var(--ink);
+}
+
 /* 文章內文 */
 .article-body {
   font-size: 17px;

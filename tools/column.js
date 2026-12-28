@@ -11,9 +11,19 @@ const ALLOWED_META_KEYS = new Set([
   'summary',
   'slug',
   'draft',
+  'question',
+  'answer',
+  'why',
+  'explained',
 ]);
 
 const REQUIRED_META_KEYS = ['title', 'date', 'summary', 'slug', 'tags'];
+
+// 輕度球迷改版第 4、5 項：這天起的文章才套用三句話、名詞白話與直式圖檢查，舊專欄不動
+const NEW_RULES_FROM = '2026-12-29';
+// 三句話看懂：問題、答案、為什麼值得看
+const BRIEF_KEYS = ['question', 'answer', 'why'];
+const ABBR_RE = /[A-Za-z]*[A-Z]{2,}[A-Za-z]*[+%]?|\b[A-Z][%/]/;
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const SLUG_RE = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -168,7 +178,23 @@ function validateMeta(meta, file) {
     }
   }
 
-  return { title, date, author, tags, summary, slug, draft };
+  const brief = validateBrief(meta, date, file);
+  const explained = String(meta.explained || '').split(/[,，、]/).map((t) => t.trim()).filter(Boolean);
+
+  return { title, date, author, tags, summary, slug, draft, brief, explained };
+}
+
+/** 三句話看懂：要就三句都填，不可用英文縮寫；NEW_RULES_FROM 起必填，之前的文章沒填回傳 null。 */
+function validateBrief(meta, date, file) {
+  const vals = BRIEF_KEYS.map((k) => String(meta[k] || '').trim());
+  const missing = BRIEF_KEYS.filter((_, i) => !vals[i]);
+  if (missing.length === BRIEF_KEYS.length && date < NEW_RULES_FROM) return null;
+  if (missing.length) throw new Error(`${file} 「三句話看懂」缺少欄位 ${missing.join('、')}（question 問題、answer 答案、why 為什麼值得看）`);
+  BRIEF_KEYS.forEach((k, i) => {
+    const m = ABBR_RE.exec(vals[i]);
+    if (m) throw new Error(`${file} 欄位 ${k} 不可使用英文縮寫：${m[0]}`);
+  });
+  return { question: vals[0], answer: vals[1], why: vals[2] };
 }
 
 function renderInline(text, file, lineNo) {
@@ -228,7 +254,43 @@ function isSpecialBlockStart(line) {
   return false;
 }
 
-function markdownToHtml(src, { file = '<input>', lineOffset = 0 } = {}) {
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+
+/** 名詞白話：每個名詞第一次出現的那一塊後面補一句說明；出現在標題時延到下一塊之後。圖片替代文字與網址不算。 */
+function addTermNotes(blocks, terms, explained = []) {
+  const left = new Map(Object.entries(terms).filter(([k]) => !explained.includes(k)));
+  const out = [];
+  let waiting = [];
+  const flush = () => {
+    if (waiting.length) out.push(`<aside class="term-notes" aria-label="名詞說明">${waiting.map(([k, v]) => `<p><b>${escapeHtml(k)}</b>：${escapeHtml(v)}</p>`).join('')}</aside>`);
+    waiting = [];
+  };
+  for (const html of blocks) {
+    out.push(html);
+    const text = html.replace(/<[^>]*>/g, ' ');
+    const hits = [];
+    for (const [k, v] of left) {
+      const m = new RegExp('(?<![A-Za-z0-9+%/])' + escapeRe(k) + '(?![A-Za-z0-9+%/])').exec(text);
+      if (m) { hits.push([m.index, k, v]); left.delete(k); }
+    }
+    hits.sort((a, b) => a[0] - b[0]).forEach(([, k, v]) => waiting.push([k, v]));
+    if (!/^<h[23]>/.test(html)) flush();
+  }
+  flush();
+  return out;
+}
+
+/** 直式圖的檔名：images/a-1.png → images/a-1-m.png */
+const portraitName = (src) => src.replace(/(\.[a-z0-9]+)$/i, '-m$1');
+
+/** PNG 的寬高；不是 PNG 回傳 null。 */
+function pngSize(file) {
+  const b = fs.readFileSync(file);
+  if (b.length < 24 || b.toString('latin1', 1, 4) !== 'PNG') return null;
+  return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
+}
+
+function markdownToHtml(src, { file = '<input>', lineOffset = 0, terms = null, explained = [], portraits = [] } = {}) {
   const clean = normalizeNewlines(src);
   const lines = clean.split('\n');
   const blocks = [];
@@ -291,7 +353,11 @@ function markdownToHtml(src, { file = '<input>', lineOffset = 0 } = {}) {
         throw new Error(`${file}:${lineNo(i)} 圖片路徑只接受站內相對路徑：${imgSrc}`);
       }
       images.push(imgSrc);
-      const imgTag = `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(alt)}" loading="lazy">`;
+      const img = `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(alt)}" loading="lazy">`;
+      // 有直式版時，手機寬度（640px 以下）自動換成直式
+      const imgTag = portraits.includes(portraitName(imgSrc))
+        ? `<picture><source media="(max-width: 640px)" srcset="${escapeHtml(portraitName(imgSrc))}">${img}</picture>`
+        : img;
 
       if (i + 1 < lines.length) {
         const capMatch = lines[i + 1].match(CAPTION_LINE_RE);
@@ -391,10 +457,27 @@ function markdownToHtml(src, { file = '<input>', lineOffset = 0 } = {}) {
     blocks.push(`<p>${paraLines.join('<br>')}</p>`);
   }
 
-  return { html: blocks.join('\n'), images };
+  return { html: (terms ? addTermNotes(blocks, terms, explained) : blocks).join('\n'), images };
 }
 
-function loadColumns(dir) {
+/** 這篇文章已備好的直式圖。直式圖必須真的比較高；NEW_RULES_FROM 起橫式圖缺直式版時只提醒、不擋（照片可能不需要）。 */
+function findPortraits(dir, images, meta, file, warn) {
+  const found = [];
+  for (const src of images) {
+    const p = path.join(dir, portraitName(src));
+    if (fs.existsSync(p) && fs.statSync(p).isFile()) {
+      const size = pngSize(p);
+      if (size && size.h <= size.w) throw new Error(`${file} 直式圖必須高大於寬：${portraitName(src)}（${size.w}×${size.h}）`);
+      if (!found.includes(portraitName(src))) found.push(portraitName(src));
+    } else if (meta.date >= NEW_RULES_FROM) {
+      const size = pngSize(path.join(dir, src));
+      if (!size || size.h <= size.w) warn(`提醒：${file} 的 ${src} 沒有直式版（${portraitName(src)}），手機會顯示橫式圖`);
+    }
+  }
+  return found;
+}
+
+function loadColumns(dir, { terms, warn = console.warn } = {}) {
   if (!fs.existsSync(dir)) {
     return [];
   }
@@ -405,6 +488,7 @@ function loadColumns(dir) {
     .map((entry) => entry.name)
     .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 
+  const termTable = terms || JSON.parse(fs.readFileSync(path.join(__dirname, '../config/terms.json'), 'utf8')).terms;
   const slugToFile = new Map();
   const columns = [];
 
@@ -419,7 +503,7 @@ function loadColumns(dir) {
     }
     slugToFile.set(meta.slug, file);
 
-    const { html, images } = markdownToHtml(body, { file, lineOffset });
+    const { images } = markdownToHtml(body, { file, lineOffset });
 
     for (const src of images) {
       const imgPath = path.join(dir, src);
@@ -428,11 +512,17 @@ function loadColumns(dir) {
       }
     }
 
+    const portraits = findPortraits(dir, images, meta, file, warn);
+    const { html } = markdownToHtml(body, {
+      file, lineOffset, portraits, explained: meta.explained,
+      terms: meta.date >= NEW_RULES_FROM ? termTable : null,
+    });
+
     if (meta.draft) {
       continue;
     }
 
-    columns.push({ ...meta, html, images, file });
+    columns.push({ ...meta, html, images, portraits, file });
   }
 
   columns.sort((a, b) => {
@@ -443,4 +533,4 @@ function loadColumns(dir) {
   return columns;
 }
 
-module.exports = { parseFrontMatter, validateMeta, markdownToHtml, loadColumns };
+module.exports = { NEW_RULES_FROM, addTermNotes, parseFrontMatter, validateMeta, markdownToHtml, loadColumns };

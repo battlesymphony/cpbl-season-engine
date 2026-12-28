@@ -157,6 +157,17 @@ function renderSubscribe(ctx, rssUrl) {
   ].join('\n');
 }
 
+/** 標題下方的「三句話看懂」；舊文章沒有就不輸出。 */
+function renderBrief(brief) {
+  if (!brief) return [];
+  return [
+    '<section class="brief" aria-labelledby="brief-title">',
+    '<h2 id="brief-title">三句話看懂</h2>',
+    `<dl><dt>問題</dt><dd>${escHtml(brief.question)}</dd><dt>答案</dt><dd>${escHtml(brief.answer)}</dd><dt>為什麼值得看</dt><dd>${escHtml(brief.why)}</dd></dl>`,
+    '</section>',
+  ];
+}
+
 function renderArticle(col, ctx) {
   const base = normalizeSiteUrl(ctx.siteUrl);
   const url = articleUrl(col.slug, base);
@@ -200,7 +211,7 @@ function renderArticle(col, ctx) {
     `<meta property="article:published_time" content="${date}">`,
     `<link rel="alternate" type="application/rss+xml" title="${columnsTitle}" href="${escHtml(rssUrl)}">`,
     '<link rel="stylesheet" href="../shared/vbg.css?v=6">',
-    '<link rel="stylesheet" href="../shared/column.css?v=2">',
+    '<link rel="stylesheet" href="../shared/column.css?v=3">',
     '</head>',
     '<body data-base="../">',
     '<nav id="sitenav"></nav>',
@@ -212,6 +223,7 @@ function renderArticle(col, ctx) {
     `<p class="caption">${date} · ${author}</p>`,
     `<ul class="tags">${tagsHtml}</ul>`,
     '</header>',
+    ...renderBrief(col.brief),
     '<div class="article-body">',
     col.html,
     '</div>',
@@ -278,7 +290,7 @@ function renderIndex(cols, ctx, past = []) {
     `<meta property="og:image" content="${escHtml(ogImage)}">`,
     `<link rel="alternate" type="application/rss+xml" title="${columnsTitle}" href="${escHtml(rssUrl)}">`,
     '<link rel="stylesheet" href="../shared/vbg.css?v=6">',
-    '<link rel="stylesheet" href="../shared/column.css?v=2">',
+    '<link rel="stylesheet" href="../shared/column.css?v=3">',
     '</head>',
     '<body data-base="../">',
     '<nav id="sitenav"></nav>',
