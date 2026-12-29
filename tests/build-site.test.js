@@ -148,7 +148,7 @@ test('遊戲專區｜產出 dashboard/games.html，卡片取自 config/games.jso
   const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'config/games.json'), 'utf8'));
   assert.equal((html.match(/<article class="game-card">/g) || []).length, cfg.games.length);
   assert.ok(html.includes('href="https://battlesymphony.github.io/zong-a-play/">開始玩</a>'), '總A你來當可以玩');
-  assert.ok(html.includes('高中球隊養成') && html.includes('<span class="game-status">製作中</span>'));
+  assert.ok(html.includes('href="https://battlesymphony.github.io/hs-baseball-play/">開始玩</a>'), '高中球隊養成可以玩');
 });
 
 test('過往文章｜專欄列表下半部列出 config/past-columns.json 的全部舊文', () => {
