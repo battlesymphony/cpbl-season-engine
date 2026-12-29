@@ -28,6 +28,11 @@
   .grid.minor { stroke-width: 0.5; opacity: .55; }
   .line { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .75; }
   .line.on { stroke-width: 4; opacity: 1; }
+  /* 手機：只突出一隊，其他隊退成細灰線 */
+  .line.dim { stroke: var(--ink-muted); stroke-width: 1.25; opacity: .4; }
+  .chart-focus { display: none; margin: 0 0 var(--s1); font: 700 18px/26px var(--sans); }
+  .chart-focus small { display: block; font: 500 13px/20px var(--sans); color: var(--ink-muted); }
+  @media (max-width: 640px) { .chart-focus { display: block; } }
   .line.sweep { stroke-dasharray: 1; stroke-dashoffset: 1; animation: sweep 2.2s linear forwards; }
   @keyframes sweep { to { stroke-dashoffset: 0; } }
   @media (prefers-reduced-motion: reduce) { .line.sweep { animation: none; stroke-dasharray: none; } }
@@ -90,6 +95,7 @@
       </div>
       <div class="split">
         <div>
+          <p class="chart-focus" id="chart-focus"></p>
           <div class="chart" id="chart"></div>
           <p class="caption" id="chart-caption"></p>
         </div>
@@ -235,9 +241,24 @@
   }
 
   let R = null, META = null, focus = 0, hoverIdx = null;
+  let picked = false; // 讀者自己點過球隊後，就不再自動換隊
+  const phone = window.matchMedia('(max-width: 640px)');
+
+  /** 機率由高到低；同分時依序比季後賽機率、直接台灣大賽機率、勝率（表格與手機預設突出隊共用）。 */
+  function rankTeams(teams, point, metric) {
+    return teams.map((t, i) => ({ i, t, rec: point.record[i], p: point.teams[i] })).sort((a, b) => b.p[metric] - a.p[metric] || b.p.playoff - a.p.playoff || b.p.direct - a.p.direct || b.rec.w * (a.rec.w + a.rec.l) - a.rec.w * (b.rec.w + b.rec.l));
+  }
+
+  function pickTeam(i) {
+    focus = i; picked = true; render();
+    // 手機上表格在圖的下方：點了球隊就把圖捲回畫面，才看得到換隊
+    if (phone.matches && $('chart-focus').getBoundingClientRect().top < 0) $('chart-focus').scrollIntoView({ block: 'center' });
+  }
 
   function render() {
     const pts = R.curve.points, teams = R.curve.teams, last = pts[pts.length - 1];
+    const small = phone.matches;
+    if (small && !picked) focus = rankTeams(teams, last, metric)[0].i;
     const dated = pts.filter((p) => p.date !== null);
     const endDate = META.lastDate;
     const xDate = (p) => Date.parse((p.date === null ? endDate : p.date) + 'T00:00:00Z') + (p.date === null ? 864e5 : 0);
@@ -245,8 +266,9 @@
     // 有季冠軍時右側留寬一點，隊名後面才放得下
     const textW = (s, cjk, latin) => Array.from(s).reduce((n, ch) => n + (ch.charCodeAt(0) > 255 ? cjk : latin), 0);
     const gap = R.champions.some((c) => !pts.some((q) => q.date !== null && q.date > c.date)) ? 16 : 8; // 線尾有圓圈標記時，隊名往右讓開
-    const right = Math.max(88 + gap, ...teams.map((t) => { const c = champText(t, null); return c ? gap + textW(t, 12, 8) + 6 + textW(c, 11, 7) + 4 : 0; }));
-    const W = 720, H = 400, m = { l: 44, r: right, t: 12, b: 28 };
+    const right = small ? 14 : Math.max(88 + gap, ...teams.map((t) => { const c = champText(t, null); return c ? gap + textW(t, 12, 8) + 6 + textW(c, 11, 7) + 4 : 0; }));
+    // 手機用實際寬度畫，圖內的字才不會跟著縮小
+    const W = small ? Math.max(280, $('chart').clientWidth) : 720, H = small ? 320 : 400, m = { l: 44, r: right, t: 12, b: 28 };
     const x = (p) => m.l + (W - m.l - m.r) * (t1 > t0 ? (xDate(p) - t0) / (t1 - t0) : 0);
     const y = (v) => m.t + (H - m.t - m.b) * (1 - v);
     const val = (p, i) => p.teams[i][metric];
@@ -264,13 +286,17 @@
       const mo = p.date.slice(0, 7);
       if (mo === seenMonth) return;
       seenMonth = mo;
+      // 手機上兩個月份太近會疊字（例如 3 月只有幾天比賽），省略前一個
+      const next = dated.find((q) => q.date.slice(0, 7) > mo);
+      if (small && next && x(next) - x(p) < 28) return;
       svg.appendChild(el('text', { class: 'axis', x: x(p), y: H - 6, 'text-anchor': 'middle' }, Number(mo.slice(5)) + '月'));
     });
     const order = teams.map((_, i) => i).filter((i) => i !== focus).concat([focus]); // 主系列畫在最上層
     order.forEach((i) => {
       const d = smoothPath(pts.map((p) => [x(p), y(val(p, i))]));
-      const cls = 'line' + (i === focus ? ' on' : '') + (firstDraw ? ' sweep' : '');
-      const casing = casingOf(teams[i]);
+      const dim = small && i !== focus;
+      const cls = 'line' + (i === focus ? ' on' : dim ? ' dim' : '') + (firstDraw ? ' sweep' : '');
+      const casing = dim ? null : casingOf(teams[i]);
       if (casing) svg.appendChild(el('path', { class: cls, d, pathLength: 1, stroke: casing, style: 'stroke-width:' + (i === focus ? 6.5 : 4.5) }));
       svg.appendChild(el('path', { class: cls, d, pathLength: 1, stroke: colorOf(teams[i], i) }));
     });
@@ -280,17 +306,17 @@
     // 超出底部時由下往上推，只移動擠在一起的那一群，不影響上方的隊名
     const bottom = H - m.b + 4;
     for (let j = labels.length - 1; j >= 0; j--) labels[j].y = Math.min(labels[j].y, j === labels.length - 1 ? bottom : labels[j + 1].y - 15);
-    labels.forEach((l) => {
+    if (!small) labels.forEach((l) => {
       const n = el('text', { class: 'endlabel' + (l.i === focus ? ' on' : ''), x: W - m.r + gap, y: l.y + 4, style: 'fill:' + textColorOf(l.t, l.i) }, l.t);
       const champ = champText(l.t, null);
       if (champ) n.appendChild(el('tspan', { class: 'champ', dx: 6 }, champ));
-      n.addEventListener('click', () => { focus = l.i; render(); });
+      n.addEventListener('click', () => pickTeam(l.i));
       svg.appendChild(n);
     });
     // 封王後的第一個時間點，在該隊曲線上標「上」「下」
     R.champions.forEach((c) => {
       const i = teams.indexOf(c.team), p = pts.find((q) => q.date === null || q.date > c.date);
-      if (i < 0 || !p) return;
+      if (i < 0 || !p || (small && i !== focus)) return;
       const g = el('g', { class: 'champ-mark' });
       g.appendChild(el('title', {}, c.date + ' ' + c.team + '拿下' + c.half + '冠軍'));
       g.appendChild(el('circle', { cx: x(p), cy: y(val(p, i)), r: 9, stroke: textColorOf(c.team, i) }));
@@ -300,7 +326,7 @@
     const idx = hoverIdx === null ? pts.length - 1 : hoverIdx, cur = pts[idx];
     if (hoverIdx !== null) {
       svg.appendChild(el('line', { class: 'cursor', x1: x(cur), x2: x(cur), y1: m.t, y2: H - m.b }));
-      teams.forEach((_, i) => svg.appendChild(el('circle', { class: 'dot' + (i === focus ? ' on' : ''), cx: x(cur), cy: y(val(cur, i)), r: i === focus ? 5 : 3.5, stroke: textColorOf(teams[i], i) })));
+      teams.forEach((_, i) => (!small || i === focus) && svg.appendChild(el('circle', { class: 'dot' + (i === focus ? ' on' : ''), cx: x(cur), cy: y(val(cur, i)), r: i === focus ? 5 : 3.5, stroke: textColorOf(teams[i], i) })));
     }
     const hit = el('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent' });
     hit.addEventListener('mousemove', (e) => {
@@ -313,9 +339,15 @@
     svg.appendChild(hit);
     $('chart').replaceChildren(svg);
     firstDraw = false;
+    if (small) {
+      const champ = champText(teams[focus], cur.date), note = document.createElement('small');
+      note.textContent = (cur.date === null ? '例行賽全部結束' : cur.date + ' 開賽前') + (champ ? '｜' + champ : '') + '。灰線是其他 ' + (teams.length - 1) + ' 隊，點下方表格可換隊。';
+      $('chart-focus').replaceChildren(teams[focus] + ' ' + METRIC_LABEL[metric] + ' ' + pct(val(cur, focus)), note);
+      $('chart-focus').style.color = textColorOf(teams[focus], focus);
+    }
 
     // 表格：驗證依據，與圖表並排
-    const rows = teams.map((t, i) => ({ i, t, rec: cur.record[i], p: cur.teams[i] })).sort((a, b) => b.p[metric] - a.p[metric] || b.p.playoff - a.p.playoff || b.p.direct - a.p.direct || b.rec.w * (a.rec.w + a.rec.l) - a.rec.w * (b.rec.w + b.rec.l));
+    const rows = rankTeams(teams, cur, metric);
     $('rows').replaceChildren(...rows.map((r) => {
       const tr = document.createElement('tr');
       if (r.i === focus) { tr.classList.add('on'); tr.style.setProperty('--team', textColorOf(r.t, r.i)); }
@@ -329,12 +361,13 @@
       if (champ) { const tag = document.createElement('span'); tag.className = 'champ-tag'; tag.textContent = champ; name.append(document.createElement('br'), tag); }
       tr.appendChild(name);
       [[r.rec.w + '-' + r.rec.l + (r.rec.t ? '-' + r.rec.t : ''), ''], [pct(r.p.playoff), 'playoff'], [pct(r.p.direct), 'direct']].forEach(([v, m]) => { const td = document.createElement('td'); td.textContent = v; if (m === metric) td.className = 'active'; tr.appendChild(td); });
-      tr.addEventListener('click', () => { focus = r.i; render(); });
+      tr.addEventListener('click', () => pickTeam(r.i));
       return tr;
     }));
     $('table-caption').textContent = (cur.date === null ? '例行賽全部結束' : cur.date + ' 開賽前') + '｜已完賽 ' + cur.played + ' 場、剩 ' + cur.remaining + ' 場。戰績為勝-敗-和；依' + METRIC_LABEL[metric] + '機率排序，半透明的隊伍已確定無緣季後賽。點球隊可加粗該隊曲線。';
     document.querySelectorAll('thead th[data-m]').forEach((th) => th.classList.toggle('active', th.dataset.m === metric));
-    const champNote = R.champions.length ? '圓圈標記：' + R.champions.map((c) => '「' + c.half.charAt(0) + '」' + c.team + '拿下' + c.half + '冠軍（' + c.date + '）').join('、') + '。' : '';
+    const shown = R.champions.filter((c) => !small || c.team === teams[focus]);
+    const champNote = shown.length ? '圓圈標記：' + shown.map((c) => '「' + c.half.charAt(0) + '」' + c.team + '拿下' + c.half + '冠軍（' + c.date + '）').join('、') + '。' : '';
     $('chart-caption').textContent = metric === 'playoff'
       ? '晉級季後賽機率＝模擬中成為三支晉級球隊之一的比例。每個時間點只用當天以前的逐場資料；未來場次的先發投手按各隊已發生的輪值循環。曲線是每週估計值之間的平滑連線，數值本身沒有做平滑。' + champNote
       : '直接台灣大賽機率＝模擬中拿到直接晉級台灣大賽資格的比例。每個時間點只用當天以前的逐場資料；曲線是每週估計值之間的平滑連線，數值本身沒有做平滑。' + champNote;
@@ -362,6 +395,14 @@
     document.querySelectorAll('.metric-toggle button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     render();
   }));
+
+  // 轉向或改變視窗寬度時，手機版要照新寬度重畫
+  let drawnAt = window.innerWidth;
+  window.addEventListener('resize', () => {
+    if (!R || !META || window.innerWidth === drawnAt) return;
+    if (phone.matches || drawnAt <= 640) render();
+    drawnAt = window.innerWidth;
+  });
 
   async function main() {
     try {
