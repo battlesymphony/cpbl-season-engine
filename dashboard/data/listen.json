@@ -1,5 +1,5 @@
 {
- "updatedAt": "2027-01-01T02:27:06.787Z",
+ "updatedAt": "2027-01-02T02:25:34.073Z",
  "podcast": {
   "title": "聽~棒賽的聲音！Voice of Baseball Game",
   "platforms": {
@@ -8,8 +8,13 @@
    "Spotify": "https://open.spotify.com/show/6OlucEH8uRVuiWH31VbuFR",
    "KKBOX": "https://kkbox.fm/0t0iRd"
   },
-  "updatedAt": "2027-01-01T02:27:06.787Z",
+  "updatedAt": "2027-01-02T02:25:34.073Z",
   "episodes": [
+   {
+    "title": "EP130 2026 中職季後回顧（中）：富邦擺脫墊底拿 80 分、統一失四大主力照搶第二！兩隊 MVP 與失望組全解析",
+    "link": "https://player.soundon.fm/p/d43ba3e2-38bb-40d2-a11b-44dc69dd3d02/episodes/cf402d5e-3f8e-4d08-bbb7-600b049bc5f0",
+    "date": "2027-01-01"
+   },
    {
     "title": "EP129 2026 台灣棒球十大事件擂台戰！WBC 首勝韓國、味全龍象大戰奪冠、曾峻岳旅美入札誰排第一？再聊王威晨 FA 與新會長腦洞大開",
     "link": "https://player.soundon.fm/p/d43ba3e2-38bb-40d2-a11b-44dc69dd3d02/episodes/21701d86-527d-47ac-ae0d-e00feb815da4",
@@ -29,11 +34,6 @@
     "title": "EP126 明年 ABS 真的準備好了嗎？順便從數據看季後賽保送與上壘到底有多重要",
     "link": "https://player.soundon.fm/p/d43ba3e2-38bb-40d2-a11b-44dc69dd3d02/episodes/aa46e649-0169-4b09-96cf-66cedae3e99f",
     "date": "2026-12-04"
-   },
-   {
-    "title": "EP125 從 U23 第四名到亞冠賽抗日韓：年輕小將表現總體檢，未來國家隊拼圖浮現？",
-    "link": "https://player.soundon.fm/p/d43ba3e2-38bb-40d2-a11b-44dc69dd3d02/episodes/cc0a10a8-a6c8-470a-a469-ac16fcb08e7e",
-    "date": "2026-11-27"
    }
   ]
  },
